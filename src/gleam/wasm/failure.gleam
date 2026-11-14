@@ -20,14 +20,17 @@
 
 import gleam/dynamic.{type Dynamic}
 import gleam/int
+import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/wasm/reflect
 
 /// A failure, at the expression that raised it. `file` is the path of the
 /// module from the root of its package, like `src/app.gleam`. `function` is
 /// the function at the top level of the module that has the expression,
 /// also when the expression is in an anonymous function. `line` is the line
 /// where the expression starts, and `message` is the message after `as`, or
-/// `None` when the program gave none.
+/// `None` when the program gave none. `details` has the values that explain
+/// the failure.
 pub type Failure {
   Failure(
     kind: Kind,
@@ -36,6 +39,7 @@ pub type Failure {
     function: String,
     line: Int,
     message: Option(String),
+    details: Details,
   )
 }
 
@@ -47,6 +51,31 @@ pub type Kind {
   Assert
   IntOverflow
   StackOverflow
+}
+
+/// The values that explain a failure, the ones that the JavaScript target
+/// puts in its error.
+pub type Details {
+  /// A `panic`, a `todo` and an overflow have no values.
+  NoDetails
+  /// The value that the pattern of a `let assert` did not match.
+  LetAssertValue(value: Dynamic)
+  /// A false `assert` of a binary operator, like `assert a == b`.
+  BinaryOperator(operator: String, left: Asserted, right: Asserted)
+  /// A false `assert` of a function call, with its arguments.
+  FunctionCall(arguments: List(Asserted))
+  /// Any other false `assert`, like `assert ok`.
+  Expression(expression: Asserted)
+}
+
+/// An expression in a false `assert`.
+pub type Asserted {
+  /// An expression and its value. `literal` is `True` when the expression
+  /// is a literal, like `1` or `"a"`.
+  Evaluated(value: Dynamic, literal: Bool)
+  /// The right side of a `&&` whose left side is `False`, or of a `||`
+  /// whose left side is `True`.
+  Unevaluated
 }
 
 /// The message of the JavaScript target for a failure without one, and the
@@ -81,7 +110,7 @@ pub fn catch(run: fn() -> a) -> Result(a, Failure) {
   catch_with(
     run,
     Ok,
-    fn(kind, file, module, function, line, message, has_message, _) {
+    fn(kind, file, module, function, line, message, has_message, details) {
       let assert Ok(line) = int.parse(line) as "the line of a failure"
       let message = case has_message {
         True -> Some(message)
@@ -94,9 +123,56 @@ pub fn catch(run: fn() -> a) -> Result(a, Failure) {
         function:,
         line:,
         message:,
+        details: details_of(details),
       ))
     },
   )
+}
+
+// The compiler gives `Nil` for a failure without details. The tuple of a
+// `let assert` has the value first and then positions, and the tuple of an
+// `assert` has positions first and then its kind.
+fn details_of(details: Dynamic) -> Details {
+  case tuple(details) {
+    [value, _, _, kind, ..rest] ->
+      case reflect.view(kind), rest {
+        reflect.Int(_), [_] -> LetAssertValue(value)
+        reflect.String("binary_operator"), [operator, left, right] ->
+          BinaryOperator(string(operator), asserted(left), asserted(right))
+        reflect.String("function_call"), [arguments] ->
+          FunctionCall(list.map(tuple(arguments), asserted))
+        reflect.String("expression"), [expression] ->
+          Expression(asserted(expression))
+        _, _ -> NoDetails
+      }
+    _ -> NoDetails
+  }
+}
+
+// An expression of an `assert` is the tuple `#(kind, value, start, end)`.
+fn asserted(expression: Dynamic) -> Asserted {
+  case tuple(expression) {
+    [kind, value, _, _] ->
+      case string(kind) {
+        "unevaluated" -> Unevaluated
+        kind -> Evaluated(value:, literal: kind == "literal")
+      }
+    _ -> Unevaluated
+  }
+}
+
+fn tuple(value: Dynamic) -> List(Dynamic) {
+  case reflect.view(value) {
+    reflect.Tuple(items) -> items
+    _ -> []
+  }
+}
+
+fn string(value: Dynamic) -> String {
+  case reflect.view(value) {
+    reflect.String(string) -> string
+    _ -> ""
+  }
 }
 
 fn kind_of(name: String) -> Kind {

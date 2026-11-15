@@ -3,6 +3,9 @@
 //// `int_overflow = "fail"` and `stack_overflow = "fail"`, an `Int`
 //// operation whose result does not fit and a call past `stack_limit`.
 ////
+//// A stack overflow without `stack_overflow = "fail"` is a trap of the
+//// engine, which only the host can catch. `isolate` asks the host for it.
+////
 //// A failure only raises an exception that `catch` catches when the root
 //// package has `failure = "exception"` in the `[webassembly]` section of
 //// its `gleam.toml`. Without it, the program does not compile when it
@@ -129,6 +132,27 @@ pub fn catch(run: fn() -> a) -> Result(a, Failure) {
   )
 }
 
+/// Like `catch`, and a stack overflow in `run` is a `StackOverflow` failure
+/// too. The host catches the trap, through the import `env.wasm_try`, which
+/// calls a function of the program and returns 1 when a stack overflow
+/// ended it. A program that calls `isolate` runs only in a host that has
+/// the import. A trap has no location, so the failure has an empty `file`,
+/// `module` and `function`, and a `line` of 0.
+///
+pub fn isolate(run: fn() -> a) -> Result(a, Failure) {
+  try_with(fn() { catch(run) }, fn(result) { result }, fn() {
+    Error(Failure(
+      kind: StackOverflow,
+      file: "",
+      module: "",
+      function: "",
+      line: 0,
+      message: None,
+      details: NoDetails,
+    ))
+  })
+}
+
 // The compiler gives `Nil` for a failure without details. The tuple of a
 // `let assert` has the value first and then positions, and the tuple of an
 // `assert` has positions first and then its kind.
@@ -192,5 +216,10 @@ fn catch_with(
   _ok: fn(a) -> b,
   _error: fn(String, String, String, String, String, String, Bool, Dynamic) -> b,
 ) -> b {
+  panic as "only on the WebAssembly target"
+}
+
+@external(webassembly, "builtins", "_try")
+fn try_with(_run: fn() -> a, _ok: fn(a) -> b, _overflow: fn() -> b) -> b {
   panic as "only on the WebAssembly target"
 }

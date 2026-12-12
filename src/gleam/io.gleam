@@ -11,8 +11,9 @@
 ///
 @external(erlang, "gleam_stdlib", "print")
 @external(javascript, "../gleam_stdlib.mjs", "print")
-@external(webassembly, "builtins", "io_print")
-pub fn print(string: String) -> Nil
+pub fn print(string: String) -> Nil {
+  do_print(stdout, string)
+}
 
 /// Writes a string to standard error (stderr).
 ///
@@ -27,8 +28,9 @@ pub fn print(string: String) -> Nil
 ///
 @external(erlang, "gleam_stdlib", "print_error")
 @external(javascript, "../gleam_stdlib.mjs", "print_error")
-@external(webassembly, "builtins", "io_print_error")
-pub fn print_error(string: String) -> Nil
+pub fn print_error(string: String) -> Nil {
+  do_print(stderr, string)
+}
 
 /// Writes a string to standard output (stdout), appending a newline to the end.
 ///
@@ -41,8 +43,9 @@ pub fn print_error(string: String) -> Nil
 ///
 @external(erlang, "gleam_stdlib", "println")
 @external(javascript, "../gleam_stdlib.mjs", "console_log")
-@external(webassembly, "builtins", "io_println")
-pub fn println(string: String) -> Nil
+pub fn println(string: String) -> Nil {
+  do_print(stdout, string <> "\n")
+}
 
 /// Writes a string to standard error (stderr), appending a newline to the end.
 ///
@@ -55,5 +58,16 @@ pub fn println(string: String) -> Nil
 ///
 @external(erlang, "gleam_stdlib", "println_error")
 @external(javascript, "../gleam_stdlib.mjs", "console_error")
-@external(webassembly, "builtins", "io_println_error")
-pub fn println_error(string: String) -> Nil
+pub fn println_error(string: String) -> Nil {
+  do_print(stderr, string <> "\n")
+}
+
+// The descriptors of WebAssembly.
+const stdout = 1
+
+const stderr = 2
+
+@external(webassembly, "builtins", "io_print")
+fn do_print(_descriptor: Int, _string: String) -> Nil {
+  panic as "only for WebAssembly"
+}

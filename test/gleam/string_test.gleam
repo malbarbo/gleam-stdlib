@@ -156,6 +156,12 @@ pub fn contains_labelled_test() {
   assert string.contains(does: "bellwether", contain: "bell")
 }
 
+pub fn contains_empty_test() {
+  assert string.contains("gleam", "")
+  assert string.contains("", "")
+  assert !string.contains("", "a")
+}
+
 pub fn concat_test() {
   assert string.concat(["Hello", ", ", "world!"]) == "Hello, world!"
 }
@@ -387,6 +393,20 @@ pub fn trim_zero_width_non_breaking_space_test() {
 
 pub fn trim_comma_test() {
   assert string.trim("hats,") == "hats,"
+}
+
+pub fn trim_pattern_white_space_test() {
+  let space = "\t\n\u{B}\u{C}\r \u{85}\u{2028}\u{2029}"
+  assert string.trim(space <> "a b" <> space) == "a b"
+  assert string.trim_start(space <> "a b" <> space) == "a b" <> space
+  assert string.trim_end(space <> "a b" <> space) == space <> "a b"
+  assert string.trim(space) == ""
+}
+
+// JavaScript keeps these two.
+@target(webassembly)
+pub fn trim_directional_marks_test() {
+  assert string.trim("\u{200E}\u{200F}a\u{200E}\u{200F}") == "a"
 }
 
 pub fn starts_with_empty_test() {

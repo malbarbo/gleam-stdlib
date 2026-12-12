@@ -11,6 +11,7 @@ import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/string
+import gleam/wasm/internal/text
 
 /// Type representing the parsed components of a URI.
 /// All components of a URI are optional, except the path.
@@ -512,13 +513,19 @@ fn parse_fragment(rest: String, pieces: Uri) -> Result(Uri, Nil) {
 // `fold_codeunits`-style loop and a state machine.
 @external(erlang, "gleam_stdlib", "string_pop_codeunit")
 @external(javascript, "../gleam_stdlib.mjs", "pop_codeunit")
-@external(webassembly, "builtins", "_string_pop_codeunit")
-fn pop_codeunit(str: String) -> #(Int, String)
+fn pop_codeunit(str: String) -> #(Int, String) {
+  #(text.codeunit_at(str, 0), text.drop(str, 1))
+}
 
 @external(erlang, "binary", "part")
 @external(javascript, "../gleam_stdlib.mjs", "string_codeunit_slice")
-@external(webassembly, "builtins", "_string_codeunit_slice")
-fn codeunit_slice(str: String, at_index from: Int, length length: Int) -> String
+fn codeunit_slice(
+  str: String,
+  at_index from: Int,
+  length length: Int,
+) -> String {
+  text.slice(str, from, length)
+}
 
 /// Parses an URL-encoded query string into a list of key value pairs.
 /// Returns an error for invalid encoding.

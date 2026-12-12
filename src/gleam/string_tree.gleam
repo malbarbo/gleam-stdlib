@@ -1,4 +1,5 @@
 import gleam/list
+import gleam/wasm/internal/text
 
 /// `StringTree` is a type used for efficiently building text content to be
 /// written to a file or a socket. Internally it is represented as a tree so to
@@ -58,26 +59,23 @@ pub fn prepend_tree(
 /// Runs in constant time.
 ///
 @external(erlang, "gleam_stdlib", "iodata_append")
-@external(webassembly, "builtins", "string_tree_append")
-pub fn append_tree(to tree: StringTree, suffix suffix: StringTree) -> StringTree {
-  add(tree, suffix)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "add")
-fn add(to tree: StringTree, suffix suffix: StringTree) -> StringTree
+pub fn append_tree(
+  to tree: StringTree,
+  suffix suffix: StringTree,
+) -> StringTree {
+  concat([tree, suffix])
+}
 
 /// Converts a list of strings into a `StringTree`.
 ///
 /// Runs in constant time.
 ///
 @external(erlang, "gleam_stdlib", "identity")
-@external(webassembly, "builtins", "string_tree_from_strings")
-pub fn from_strings(strings: List(String)) -> StringTree {
-  string_tree_from_strings(strings)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "string_tree_concat")
-fn string_tree_from_strings(trees: List(String)) -> StringTree
+pub fn from_strings(strings: List(String)) -> StringTree {
+  concat(list.map(strings, from_string))
+}
 
 /// Joins a list of trees into a single tree.
 ///
@@ -142,31 +140,37 @@ pub fn join(trees: List(StringTree), with sep: String) -> StringTree {
 /// lowercased.
 ///
 @external(erlang, "string", "lowercase")
-@external(webassembly, "builtins", "string_tree_lowercase")
-pub fn lowercase(tree: StringTree) -> StringTree {
-  string_lowercase(tree)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "string_lowercase")
-fn string_lowercase(tree: StringTree) -> StringTree
+pub fn lowercase(tree: StringTree) -> StringTree {
+  from_string(text.lowercase(to_string(tree)))
+}
 
 /// Converts a `StringTree` to a new one where the contents have been
 /// uppercased.
 ///
 @external(erlang, "string", "uppercase")
-@external(webassembly, "builtins", "string_tree_uppercase")
-pub fn uppercase(tree: StringTree) -> StringTree {
-  string_uppercase(tree)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "string_uppercase")
-fn string_uppercase(tree: StringTree) -> StringTree
+pub fn uppercase(tree: StringTree) -> StringTree {
+  from_string(text.uppercase(to_string(tree)))
+}
 
 /// Converts a `StringTree` to a new one with the contents reversed.
 ///
-@external(erlang, "string", "reverse")
-@external(webassembly, "builtins", "string_tree_reverse")
 pub fn reverse(tree: StringTree) -> StringTree {
+  do_reverse(tree)
+}
+
+@target(webassembly)
+fn do_reverse(tree: StringTree) -> StringTree {
+  from_string(text.reverse(to_string(tree)))
+}
+
+@target(erlang)
+@external(erlang, "string", "reverse")
+fn do_reverse(tree: StringTree) -> StringTree
+
+@target(javascript)
+fn do_reverse(tree: StringTree) -> StringTree {
   tree
   |> to_string
   |> do_to_graphemes
@@ -174,10 +178,11 @@ pub fn reverse(tree: StringTree) -> StringTree {
   |> from_strings
 }
 
+@target(javascript)
 @external(javascript, "../gleam_stdlib.mjs", "graphemes")
-@external(webassembly, "builtins", "string_to_graphemes")
 fn do_to_graphemes(string: String) -> List(String)
 
+@target(erlang)
 type Direction {
   All
 }
@@ -188,33 +193,36 @@ pub fn split(tree: StringTree, on pattern: String) -> List(StringTree) {
   do_split(tree, pattern)
 }
 
-@external(javascript, "../gleam_stdlib.mjs", "split")
-@external(webassembly, "builtins", "string_tree_split")
+@target(webassembly)
+fn do_split(tree: StringTree, on pattern: String) -> List(StringTree) {
+  text.split(to_string(tree), pattern)
+  |> list.map(from_string)
+}
+
+@target(erlang)
 fn do_split(tree: StringTree, on pattern: String) -> List(StringTree) {
   erl_split(tree, pattern, All)
 }
 
+@target(erlang)
 @external(erlang, "string", "split")
 fn erl_split(a: StringTree, b: String, c: Direction) -> List(StringTree)
+
+@target(javascript)
+@external(javascript, "../gleam_stdlib.mjs", "split")
+fn do_split(tree: StringTree, on pattern: String) -> List(StringTree)
 
 /// Replaces all instances of a pattern with a given string substitute.
 ///
 @external(erlang, "gleam_stdlib", "string_replace")
-@external(webassembly, "builtins", "string_tree_replace")
+@external(javascript, "../gleam_stdlib.mjs", "string_replace")
 pub fn replace(
   in tree: StringTree,
   each pattern: String,
   with substitute: String,
 ) -> StringTree {
-  string_replace(tree, pattern, substitute)
+  from_string(text.replace(to_string(tree), pattern, substitute))
 }
-
-@external(javascript, "../gleam_stdlib.mjs", "string_replace")
-fn string_replace(
-  in tree: StringTree,
-  each pattern: String,
-  with substitute: String,
-) -> StringTree
 
 /// Compares two string trees to determine if they have the same textual
 /// content.
@@ -237,7 +245,6 @@ fn string_replace(
 /// ```
 ///
 @external(erlang, "string", "equal")
-@external(webassembly, "builtins", "string_tree_is_equal")
 pub fn is_equal(a: StringTree, b: StringTree) -> Bool {
   a == b
 }
@@ -258,8 +265,20 @@ pub fn is_equal(a: StringTree, b: StringTree) -> Bool {
 /// assert string_tree.from_strings([]) |> string_tree.is_empty
 /// ```
 ///
-@external(erlang, "string", "is_empty")
-@external(webassembly, "builtins", "string_tree_is_empty")
 pub fn is_empty(tree: StringTree) -> Bool {
+  do_is_empty(tree)
+}
+
+@target(webassembly)
+fn do_is_empty(tree: StringTree) -> Bool {
+  byte_size(tree) == 0
+}
+
+@target(erlang)
+@external(erlang, "string", "is_empty")
+fn do_is_empty(tree: StringTree) -> Bool
+
+@target(javascript)
+fn do_is_empty(tree: StringTree) -> Bool {
   from_string("") == tree
 }

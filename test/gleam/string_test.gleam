@@ -92,9 +92,32 @@ pub fn split_once_empty_test() {
   assert string.split_once("", ",") == Error(Nil)
 }
 
+pub fn split_around_matches_test() {
+  assert string.split(",a,", ",") == ["", "a", ""]
+  assert string.split("a,,b", ",") == ["a", "", "b"]
+  assert string.split("abc", ",") == ["abc"]
+  assert string.split("", ",") == [""]
+  assert string.split("", "") == []
+  assert string.split("aaa", "aa") == ["", "a"]
+  assert string.split("a🎉😀🎉é", "🎉") == ["a", "😀", "é"]
+}
+
+pub fn split_once_around_match_test() {
+  assert string.split_once("a=b=c", "=") == Ok(#("a", "b=c"))
+  assert string.split_once("=", "=") == Ok(#("", ""))
+  assert string.split_once("é🎉😀", "🎉") == Ok(#("é", "😀"))
+}
+
 pub fn replace_test() {
   assert string.replace("Gleam,Erlang,Elixir", ",", "++")
     == "Gleam++Erlang++Elixir"
+}
+
+pub fn replace_all_matches_test() {
+  assert string.replace("aaa", "aa", "b") == "ba"
+  assert string.replace("abc", "abc", "") == ""
+  assert string.replace("", "a", "b") == ""
+  assert string.replace("aébé", "é", "😀") == "a😀b😀"
 }
 
 pub fn append_test() {
@@ -430,6 +453,17 @@ pub fn slice_emoji_test() {
   assert string.slice("👶🏿", at_index: 0, length: 3) == "👶🏿"
 }
 
+pub fn slice_length_beyond_int_32_test() {
+  assert string.slice("gleam", at_index: 1, length: 1_000_000_000_000) == "leam"
+  assert string.slice("gleam", at_index: 1_000_000_000_000, length: 1) == ""
+}
+
+pub fn slice_graphemes_test() {
+  assert string.slice("ae\u{301}👨‍👩‍👧\r\nz", at_index: 1, length: 3)
+    == "e\u{301}👨‍👩‍👧\r\n"
+  assert string.slice("ae\u{301}👨‍👩‍👧\r\nz", at_index: -3, length: 1) == "👨‍👩‍👧"
+}
+
 pub fn crop_start_test() {
   assert string.crop("gleam", "gl") == "gleam"
 }
@@ -490,6 +524,20 @@ pub fn drop_end_negative_test() {
 
 pub fn drop_end_zero_test() {
   assert string.drop_end("gleam", up_to: 0) == "gleam"
+}
+
+pub fn drop_end_beyond_length_test() {
+  assert string.drop_end("gleam", up_to: 6) == ""
+}
+
+pub fn drop_end_graphemes_test() {
+  let string = "a🇧🇷🇺🇸\u{301}e\u{301}👨‍👩‍👧\r\n"
+  assert string.drop_end(string, up_to: 1) == "a🇧🇷🇺🇸\u{301}e\u{301}👨‍👩‍👧"
+  assert string.drop_end(string, up_to: 2) == "a🇧🇷🇺🇸\u{301}e\u{301}"
+  assert string.drop_end(string, up_to: 3) == "a🇧🇷🇺🇸\u{301}"
+  assert string.drop_end(string, up_to: 4) == "a🇧🇷"
+  assert string.drop_end(string, up_to: 5) == "a"
+  assert string.drop_end(string, up_to: 6) == ""
 }
 
 pub fn pad_start_basic_test() {
@@ -596,6 +644,10 @@ pub fn to_graphemes_zalgo_test() {
   assert string.to_graphemes("Z͑ͫ̓ͪ̂ͫ̽͏̴̙̤̞͉͚̯̞̠͍A̴̵̜̰͔ͫ͗͢L̠ͨͧͩ͘G̴̻͈͍͔̹̑͗̎̅͛́Ǫ̵̹̻̝̳͂̌̌͘!͖̬̰̙̗̿̋ͥͥ̂ͣ̐́́͜͞") == ["Z͑ͫ̓ͪ̂ͫ̽͏̴̙̤̞͉͚̯̞̠͍", "A̴̵̜̰͔ͫ͗͢", "L̠ͨͧͩ͘", "G̴̻͈͍͔̹̑͗̎̅͛́", "Ǫ̵̹̻̝̳͂̌̌͘", "!͖̬̰̙̗̿̋ͥͥ̂ͣ̐́́͜͞"]
 }
 
+pub fn to_graphemes_flags_test() {
+  assert string.to_graphemes("a🇧🇷🇺🇸🇧\r\n\n") == ["a", "🇧🇷", "🇺🇸", "🇧", "\r\n", "\n"]
+}
+
 pub fn to_utf_codepoints_empty_test() {
   assert string.to_utf_codepoints("") == []
 }
@@ -665,6 +717,14 @@ pub fn from_utf_codepoints_abc_test() {
       [a, b, c]
     })
     == "abc"
+}
+
+pub fn from_utf_codepoints_roundtrip_test() {
+  let string = string.repeat("aé日🎉", 5) <> "abc"
+  assert string
+    |> string.to_utf_codepoints
+    |> string.from_utf_codepoints
+    == string
 }
 
 pub fn utf_codepoint_negative_test() {
@@ -772,6 +832,15 @@ pub fn last_unicode_test() {
 
 pub fn last_single_test() {
   assert string.last("a") == Ok("a")
+}
+
+pub fn last_grapheme_test() {
+  assert string.last("a\r\n") == Ok("\r\n")
+  assert string.last("ae\u{301}\u{308}") == Ok("e\u{301}\u{308}")
+  assert string.last("a👨‍👩‍👧") == Ok("👨‍👩‍👧")
+  // The flags are pairs from the start of the sequence.
+  assert string.last("🇧🇷🇺🇸") == Ok("🇺🇸")
+  assert string.last("🇧🇷🇺") == Ok("🇺")
 }
 
 pub fn capitalise_empty_test() {

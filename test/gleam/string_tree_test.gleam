@@ -172,3 +172,27 @@ pub fn join_test() {
     |> string_tree.to_string
     == "Gleam, Elixir, Erlang"
 }
+
+pub fn is_equal_and_is_empty_test() {
+  let tree =
+    string_tree.from_strings(["a", "b"])
+    |> string_tree.append("c")
+    |> string_tree.prepend("!")
+  assert string_tree.is_equal(tree, string_tree.from_string("!abc"))
+  assert !string_tree.is_equal(tree, string_tree.from_string("!abd"))
+  assert !string_tree.is_empty(tree)
+  assert string_tree.is_empty(string_tree.from_strings(["", ""]))
+}
+
+pub fn case_across_strings_test() {
+  let tree = string_tree.from_strings(["Glé", "AM"])
+  assert tree |> string_tree.lowercase |> string_tree.to_string == "gléam"
+  assert tree |> string_tree.uppercase |> string_tree.to_string == "GLÉAM"
+}
+
+pub fn replace_across_strings_test() {
+  assert string_tree.from_strings(["a,", ",b"])
+    |> string_tree.replace(",,", "-")
+    |> string_tree.to_string
+    == "a-b"
+}

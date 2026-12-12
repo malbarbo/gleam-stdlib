@@ -21,6 +21,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/order
 import gleam/string_tree.{type StringTree}
+import gleam/wasm/internal/text
 
 /// Determines if a `String` is empty.
 ///
@@ -77,7 +78,6 @@ fn string_length(string: String) -> Int
 /// assert string.reverse("stressed") == "desserts"
 /// ```
 ///
-@external(webassembly, "builtins", "string_reverse")
 pub fn reverse(string: String) -> String {
   string
   |> string_tree.from_string
@@ -98,7 +98,6 @@ pub fn reverse(string: String) -> String {
 /// assert string.replace("a,b,c,d,e", each: ",", with: "/") == "a/b/c/d/e"
 /// ```
 ///
-@external(webassembly, "builtins", "string_replace")
 pub fn replace(
   in string: String,
   each pattern: String,
@@ -213,7 +212,6 @@ fn less_than(a: String, b: String) -> Bool
 /// assert string.slice(from: "gleam", at_index: -12, length: 2) == ""
 /// ```
 ///
-@external(webassembly, "builtins", "string_slice")
 pub fn slice(
   from string: String,
   at_index idx: Int,
@@ -237,13 +235,24 @@ pub fn slice(
 
 @external(erlang, "gleam_stdlib", "slice")
 @external(javascript, "../gleam_stdlib.mjs", "string_grapheme_slice")
-@external(webassembly, "builtins", "string_slice")
-fn grapheme_slice(string: String, index: Int, length: Int) -> String
+fn grapheme_slice(string: String, index: Int, length: Int) -> String {
+  let start = text.skip_graphemes(string, 0, index)
+  let end = text.skip_graphemes(string, start, length)
+  text.slice(string, start, end - start)
+}
 
 @external(erlang, "binary", "part")
 @external(javascript, "../gleam_stdlib.mjs", "string_byte_slice")
-@external(webassembly, "builtins", "_string_byte_slice")
-fn unsafe_byte_slice(string: String, index: Int, length: Int) -> String
+fn unsafe_unit_slice(string: String, index: Int, length: Int) -> String {
+  text.slice(string, index, length)
+}
+
+// The size in the units of `unsafe_unit_slice`.
+@external(erlang, "erlang", "byte_size")
+@external(javascript, "../gleam_stdlib.mjs", "string_byte_size")
+fn unit_size(string: String) -> Int {
+  text.size(string)
+}
 
 /// Drops contents of the first `String` that occur before the second `String`.
 /// If the `from` string does not contain the `before` string, `from` is
@@ -256,13 +265,10 @@ fn unsafe_byte_slice(string: String, index: Int, length: Int) -> String
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "crop_string")
-@external(webassembly, "builtins", "string_crop")
-pub fn crop(from string: String, before substring: String) -> String {
-  crop_string(string, substring)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "crop_string")
-fn crop_string(from string: String, before substring: String) -> String
+pub fn crop(from string: String, before substring: String) -> String {
+  text.crop(string, substring)
+}
 
 /// Drops *n* graphemes from the start of a `String`.
 ///
@@ -274,14 +280,13 @@ fn crop_string(from string: String, before substring: String) -> String
 /// assert string.drop_start(from: "The Lone Gunmen", up_to: 2) == "e Lone Gunmen"
 /// ```
 ///
-@external(webassembly, "builtins", "string_drop_start")
 pub fn drop_start(from string: String, up_to num_graphemes: Int) -> String {
   case num_graphemes <= 0 {
     True -> string
     False -> {
       let prefix = grapheme_slice(string, 0, num_graphemes)
-      let prefix_size = byte_size(prefix)
-      unsafe_byte_slice(string, prefix_size, byte_size(string) - prefix_size)
+      let prefix_size = unit_size(prefix)
+      unsafe_unit_slice(string, prefix_size, unit_size(string) - prefix_size)
     }
   }
 }
@@ -298,12 +303,26 @@ pub fn drop_start(from string: String, up_to num_graphemes: Int) -> String {
 ///   == "Cigarette Smoking M"
 /// ```
 ///
-@external(webassembly, "builtins", "string_drop_end")
 pub fn drop_end(from string: String, up_to num_graphemes: Int) -> String {
   case num_graphemes <= 0 {
     True -> string
-    False -> slice(string, 0, length(string) - num_graphemes)
+    False -> do_drop_end(string, num_graphemes)
   }
+}
+
+@target(webassembly)
+fn do_drop_end(string: String, num_graphemes: Int) -> String {
+  text.drop_end(string, num_graphemes)
+}
+
+@target(erlang)
+fn do_drop_end(string: String, num_graphemes: Int) -> String {
+  slice(string, 0, length(string) - num_graphemes)
+}
+
+@target(javascript)
+fn do_drop_end(string: String, num_graphemes: Int) -> String {
+  slice(string, 0, length(string) - num_graphemes)
 }
 
 /// Checks if the first `String` contains the second.
@@ -323,13 +342,10 @@ pub fn drop_end(from string: String, up_to num_graphemes: Int) -> String {
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "contains_string")
-@external(webassembly, "builtins", "string_contains")
-pub fn contains(does haystack: String, contain needle: String) -> Bool {
-  contains_string(haystack, needle)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "contains_string")
-fn contains_string(does haystack: String, contain needle: String) -> Bool
+pub fn contains(does haystack: String, contain needle: String) -> Bool {
+  text.contains(haystack, needle)
+}
 
 /// Checks whether the first `String` starts with the second one.
 ///
@@ -374,8 +390,29 @@ fn string_ends_with(string: String, suffix: String) -> Bool
 ///   == ["home", "gleam", "desktop", ""]
 /// ```
 ///
-@external(webassembly, "builtins", "string_split")
 pub fn split(x: String, on substring: String) -> List(String) {
+  do_split(x, substring)
+}
+
+@target(webassembly)
+fn do_split(x: String, substring: String) -> List(String) {
+  text.split(x, substring)
+}
+
+@target(erlang)
+fn do_split(x: String, substring: String) -> List(String) {
+  case substring {
+    "" -> to_graphemes(x)
+    _ ->
+      x
+      |> string_tree.from_string
+      |> string_tree.split(on: substring)
+      |> list.map(with: string_tree.to_string)
+  }
+}
+
+@target(javascript)
+fn do_split(x: String, substring: String) -> List(String) {
   case substring {
     "" -> to_graphemes(x)
     _ ->
@@ -411,8 +448,15 @@ pub fn split_once(
   string_split_once(string, substring)
 }
 
-@external(javascript, "../gleam_stdlib.mjs", "string_split_once")
-@external(webassembly, "builtins", "string_split_once")
+@target(webassembly)
+fn string_split_once(
+  string: String,
+  on substring: String,
+) -> Result(#(String, String), Nil) {
+  text.split_once(string, substring)
+}
+
+@target(erlang)
 fn string_split_once(
   string: String,
   on substring: String,
@@ -423,8 +467,16 @@ fn string_split_once(
   }
 }
 
+@target(erlang)
 @external(erlang, "string", "split")
 fn erl_split(a: String, b: String) -> List(String)
+
+@target(javascript)
+@external(javascript, "../gleam_stdlib.mjs", "string_split_once")
+fn string_split_once(
+  string: String,
+  on substring: String,
+) -> Result(#(String, String), Nil)
 
 /// Creates a new `String` by joining two `String`s together.
 ///
@@ -458,16 +510,8 @@ pub fn append(to first: String, suffix second: String) -> String {
 /// ```
 ///
 @external(erlang, "erlang", "list_to_binary")
-@external(webassembly, "builtins", "_string_concat_list")
 pub fn concat(strings: List(String)) -> String {
-  concat_loop(strings, "")
-}
-
-fn concat_loop(strings: List(String), accumulator: String) -> String {
-  case strings {
-    [string, ..strings] -> concat_loop(strings, accumulator <> string)
-    [] -> accumulator
-  }
+  join(strings, "")
 }
 
 /// Creates a new `String` by repeating a `String` a given number of times.
@@ -611,14 +655,15 @@ fn padding(size: Int, pad_string: String) -> String {
 /// assert string.trim("  hats  \n") == "hats"
 /// ```
 ///
-@external(webassembly, "builtins", "string_trim")
 pub fn trim(string: String) -> String {
   string |> trim_start |> trim_end
 }
 
+@target(erlang)
 @external(erlang, "string", "trim")
 fn erl_trim(a: String, b: Direction) -> String
 
+@target(erlang)
 type Direction {
   Leading
   Trailing
@@ -636,11 +681,19 @@ pub fn trim_start(string: String) -> String {
   do_trim_start(string)
 }
 
-@external(javascript, "../gleam_stdlib.mjs", "string_trim_start")
-@external(webassembly, "builtins", "string_trim_start")
+@target(webassembly)
+fn do_trim_start(string: String) -> String {
+  text.trim_start(string)
+}
+
+@target(erlang)
 fn do_trim_start(string: String) -> String {
   erl_trim(string, Leading)
 }
+
+@target(javascript)
+@external(javascript, "../gleam_stdlib.mjs", "string_trim_start")
+fn do_trim_start(string: String) -> String
 
 /// Removes whitespace at the end of a `String`.
 ///
@@ -654,11 +707,19 @@ pub fn trim_end(string: String) -> String {
   do_trim_end(string)
 }
 
-@external(javascript, "../gleam_stdlib.mjs", "string_trim_end")
-@external(webassembly, "builtins", "string_trim_end")
+@target(webassembly)
+fn do_trim_end(string: String) -> String {
+  text.trim_end(string)
+}
+
+@target(erlang)
 fn do_trim_end(string: String) -> String {
   erl_trim(string, Trailing)
 }
+
+@target(javascript)
+@external(javascript, "../gleam_stdlib.mjs", "string_trim_end")
+fn do_trim_end(string: String) -> String
 
 /// Splits a non-empty `String` into its first element (head) and rest (tail).
 /// This lets you pattern match on `String`s exactly as you would with lists.
@@ -679,13 +740,13 @@ fn do_trim_end(string: String) -> String {
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "string_pop_grapheme")
-@external(webassembly, "builtins", "_string_pop_grapheme")
-pub fn pop_grapheme(string: String) -> Result(#(String, String), Nil) {
-  string_pop_grapheme(string)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "string_pop_grapheme")
-fn string_pop_grapheme(string: String) -> Result(#(String, String), Nil)
+pub fn pop_grapheme(string: String) -> Result(#(String, String), Nil) {
+  case text.grapheme_end(string, 0) {
+    0 -> Error(Nil)
+    end -> Ok(#(text.slice(string, 0, end), text.drop(string, end)))
+  }
+}
 
 /// Converts a `String` to a list of
 /// [graphemes](https://en.wikipedia.org/wiki/Grapheme).
@@ -697,7 +758,6 @@ fn string_pop_grapheme(string: String) -> Result(#(String, String), Nil)
 /// assert string.to_graphemes("abc") == ["a", "b", "c"]
 /// ```
 ///
-@external(webassembly, "builtins", "string_to_graphemes")
 pub fn to_graphemes(string: String) -> List(String) {
   string
   |> to_graphemes_loop([])
@@ -763,8 +823,9 @@ fn to_utf_codepoints_loop(
 }
 
 @target(webassembly)
-@external(webassembly, "builtins", "string_to_utf_codepoints")
-fn do_to_utf_codepoints(string: String) -> List(UtfCodepoint)
+fn do_to_utf_codepoints(string: String) -> List(UtfCodepoint) {
+  text.to_codepoints(string)
+}
 
 @target(javascript)
 fn do_to_utf_codepoints(string: String) -> List(UtfCodepoint) {
@@ -793,13 +854,10 @@ fn string_to_codepoint_integer_list(string: String) -> List(Int)
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "utf_codepoint_list_to_string")
-@external(webassembly, "builtins", "string_from_utf_codepoints")
-pub fn from_utf_codepoints(utf_codepoints: List(UtfCodepoint)) -> String {
-  utf_codepoint_list_to_string(utf_codepoints)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "utf_codepoint_list_to_string")
-fn utf_codepoint_list_to_string(utf_codepoints: List(UtfCodepoint)) -> String
+pub fn from_utf_codepoints(utf_codepoints: List(UtfCodepoint)) -> String {
+  text.from_codepoints(utf_codepoints)
+}
 
 /// Converts an integer to a `UtfCodepoint`.
 ///
@@ -866,7 +924,6 @@ pub fn to_option(string: String) -> Option(String) {
 /// assert string.first("icecream") == Ok("i")
 /// ```
 ///
-@external(webassembly, "builtins", "string_first")
 pub fn first(string: String) -> Result(String, Nil) {
   case pop_grapheme(string) {
     Ok(#(first, _)) -> Ok(first)
@@ -891,8 +948,26 @@ pub fn first(string: String) -> Result(String, Nil) {
 /// assert string.last("icecream") == Ok("m")
 /// ```
 ///
-@external(webassembly, "builtins", "string_last")
 pub fn last(string: String) -> Result(String, Nil) {
+  do_last(string)
+}
+
+@target(webassembly)
+fn do_last(string: String) -> Result(String, Nil) {
+  text.last_grapheme(string)
+}
+
+@target(erlang)
+fn do_last(string: String) -> Result(String, Nil) {
+  case pop_grapheme(string) {
+    Ok(#(first, "")) -> Ok(first)
+    Ok(#(_, rest)) -> Ok(slice(rest, -1, 1))
+    Error(e) -> Error(e)
+  }
+}
+
+@target(javascript)
+fn do_last(string: String) -> Result(String, Nil) {
   case pop_grapheme(string) {
     Ok(#(first, "")) -> Ok(first)
     Ok(#(_, rest)) -> Ok(slice(rest, -1, 1))
@@ -986,14 +1061,14 @@ fn string_byte_size(string: String) -> Int
 /// assert string.remove_prefix("hello!", "@") == "hello!"
 /// ```
 ///
-@external(webassembly, "builtins", "_string_remove_prefix")
-pub fn remove_prefix(from string: String, matching prefix: String) -> String {
-  string_remove_prefix(string, prefix)
-}
-
 @external(erlang, "gleam_stdlib", "string_remove_prefix")
 @external(javascript, "../gleam_stdlib.mjs", "string_remove_prefix")
-fn string_remove_prefix(from string: String, matching prefix: String) -> String
+pub fn remove_prefix(from string: String, matching prefix: String) -> String {
+  case starts_with(string, prefix) {
+    True -> text.drop(string, text.size(prefix))
+    False -> string
+  }
+}
 
 /// Removes the given suffix from the end of a `String`, if present.
 ///
@@ -1010,11 +1085,11 @@ fn string_remove_prefix(from string: String, matching prefix: String) -> String
 /// assert string.remove_suffix("Hello!?", "!") == "Hello!?"
 /// ```
 ///
-@external(webassembly, "builtins", "_string_remove_suffix")
-pub fn remove_suffix(from string: String, matching suffix: String) -> String {
-  string_remove_suffix(string, suffix)
-}
-
 @external(erlang, "gleam_stdlib", "string_remove_suffix")
 @external(javascript, "../gleam_stdlib.mjs", "string_remove_suffix")
-fn string_remove_suffix(from string: String, matching suffix: String) -> String
+pub fn remove_suffix(from string: String, matching suffix: String) -> String {
+  case ends_with(string, suffix) {
+    True -> text.slice(string, 0, text.size(string) - text.size(suffix))
+    False -> string
+  }
+}

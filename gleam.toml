@@ -9,6 +9,7 @@ links = [
   { title = "Website", href = "https://gleam.run" },
   { title = "Sponsor", href = "https://github.com/sponsors/lpil" },
 ]
+internal_modules = ["gleam/wasm/internal", "gleam/wasm/internal/*"]
 
 [javascript.deno]
 allow_read = ["./"]

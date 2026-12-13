@@ -265,7 +265,20 @@ pub fn is_equal(a: StringTree, b: StringTree) -> Bool {
 /// assert string_tree.from_strings([]) |> string_tree.is_empty
 /// ```
 ///
-@external(erlang, "string", "is_empty")
 pub fn is_empty(tree: StringTree) -> Bool {
+  do_is_empty(tree)
+}
+
+@target(webassembly)
+fn do_is_empty(tree: StringTree) -> Bool {
+  byte_size(tree) == 0
+}
+
+@target(erlang)
+@external(erlang, "string", "is_empty")
+fn do_is_empty(tree: StringTree) -> Bool
+
+@target(javascript)
+fn do_is_empty(tree: StringTree) -> Bool {
   from_string("") == tree
 }

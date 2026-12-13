@@ -54,7 +54,7 @@ pub fn alloc(size: Int) -> Result(Int, Nil) {
 pub fn scope(f: fn() -> a) -> a {
   let mark = arena_mark()
   let result = f()
-  let _ = arena_release(mark)
+  arena_release(mark)
   result
 }
 
@@ -92,7 +92,7 @@ pub fn store_u32(address: Int, value: Int) -> Result(Nil, Nil) {
   case in_arena(address, 4) && value >= 0 && wasm.unsigned(value) == value {
     False -> Error(Nil)
     True -> {
-      let _ = memory_store_u32(wasm.i32_wrap(address), wasm.i32_wrap(value))
+      memory_store_u32(wasm.i32_wrap(address), wasm.i32_wrap(value))
       Ok(Nil)
     }
   }
@@ -105,7 +105,7 @@ pub fn store_i64(address: Int, value: Int) -> Result(Nil, Nil) {
   case in_arena(address, 8) {
     False -> Error(Nil)
     True -> {
-      let _ = memory_store_i64(wasm.i32_wrap(address), wasm.i64_from_int(value))
+      memory_store_i64(wasm.i32_wrap(address), wasm.i64_from_int(value))
       Ok(Nil)
     }
   }
@@ -173,8 +173,8 @@ fn arena_mark() -> I32 {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_memory_release")
-fn arena_release(_mark: I32) -> I32 {
+@external(webassembly, "builtins", "_arena_release")
+fn arena_release(_mark: I32) -> Nil {
   panic as "only on the WebAssembly target"
 }
 
@@ -194,12 +194,12 @@ fn memory_load_i64(_address: I32) -> I64 {
 }
 
 @external(webassembly, "builtins", "_memory_store_u32")
-fn memory_store_u32(_address: I32, _value: I32) -> I32 {
+fn memory_store_u32(_address: I32, _value: I32) -> Nil {
   panic as "only on the WebAssembly target"
 }
 
 @external(webassembly, "builtins", "_memory_store_i64")
-fn memory_store_i64(_address: I32, _value: I64) -> I32 {
+fn memory_store_i64(_address: I32, _value: I64) -> Nil {
   panic as "only on the WebAssembly target"
 }
 

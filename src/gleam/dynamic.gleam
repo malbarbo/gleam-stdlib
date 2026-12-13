@@ -27,15 +27,38 @@ pub type Dynamic
 ///
 @external(erlang, "gleam_stdlib", "classify_dynamic")
 @external(javascript, "../gleam_stdlib.mjs", "classify_dynamic")
-@external(webassembly, "builtins", "dynamic_classify")
-pub fn classify(data: Dynamic) -> String
+pub fn classify(data: Dynamic) -> String {
+  view(
+    data,
+    int: fn(_) { "Int" },
+    float: fn(_) { "Float" },
+    string: fn(_) { "String" },
+    bool: fn(_) { "Bool" },
+    nil: "Nil",
+    bit_array: fn(_) { "BitArray" },
+    utf_codepoint: fn(_) { "Int" },
+    tuple: fn(_) { "Array" },
+    list: fn(_) { "List" },
+    empty_dict: "Dict",
+    entry: fn(_, _, _) { "Dict" },
+    record: fn(module, name, _, _, _, _) {
+      case module, name {
+        "gleam", "Result" -> "Result"
+        _, _ -> "Object"
+      }
+    },
+    function: fn(_) { "Function" },
+    external: fn(_, _) { "Object" },
+  )
+}
 
 /// Create a dynamic value from a bool.
 ///
 @external(erlang, "gleam_stdlib", "identity")
 @external(javascript, "../gleam_stdlib.mjs", "identity")
-@external(webassembly, "builtins", "dynamic_bool")
-pub fn bool(a: Bool) -> Dynamic
+pub fn bool(a: Bool) -> Dynamic {
+  cast(a)
+}
 
 /// Create a dynamic value from a string.
 ///
@@ -43,36 +66,41 @@ pub fn bool(a: Bool) -> Dynamic
 ///
 @external(erlang, "gleam_stdlib", "identity")
 @external(javascript, "../gleam_stdlib.mjs", "identity")
-@external(webassembly, "builtins", "dynamic_string")
-pub fn string(a: String) -> Dynamic
+pub fn string(a: String) -> Dynamic {
+  cast(a)
+}
 
 /// Create a dynamic value from a float.
 ///
 @external(erlang, "gleam_stdlib", "identity")
 @external(javascript, "../gleam_stdlib.mjs", "identity")
-@external(webassembly, "builtins", "dynamic_float")
-pub fn float(a: Float) -> Dynamic
+pub fn float(a: Float) -> Dynamic {
+  cast(a)
+}
 
 /// Create a dynamic value from an int.
 ///
 @external(erlang, "gleam_stdlib", "identity")
 @external(javascript, "../gleam_stdlib.mjs", "identity")
-@external(webassembly, "builtins", "dynamic_int")
-pub fn int(a: Int) -> Dynamic
+pub fn int(a: Int) -> Dynamic {
+  cast(a)
+}
 
 /// Create a dynamic value from a bit array.
 ///
 @external(erlang, "gleam_stdlib", "identity")
 @external(javascript, "../gleam_stdlib.mjs", "identity")
-@external(webassembly, "builtins", "dynamic_bit_array")
-pub fn bit_array(a: BitArray) -> Dynamic
+pub fn bit_array(a: BitArray) -> Dynamic {
+  cast(a)
+}
 
 /// Create a dynamic value from a list.
 ///
 @external(erlang, "gleam_stdlib", "identity")
 @external(javascript, "../gleam_stdlib.mjs", "identity")
-@external(webassembly, "builtins", "dynamic_list")
-pub fn list(a: List(Dynamic)) -> Dynamic
+pub fn list(a: List(Dynamic)) -> Dynamic {
+  cast(a)
+}
 
 /// Create a dynamic value from a list, converting it to a sequential runtime
 /// format rather than the regular list format.
@@ -107,3 +135,34 @@ pub fn nil() -> Dynamic {
 @external(javascript, "../gleam_stdlib.mjs", "identity")
 @external(webassembly, "builtins", "_dynamic_cast")
 fn cast(a: anything) -> Dynamic
+
+/// Opens one level of `data` on WebAssembly, calling the function for its
+/// kind. `gleam/wasm/reflect` gives the same as a type.
+///
+/// `entry` takes a key, its value and the dict of the other entries. `record`
+/// takes the module, the type and the constructor of the value, the labels of
+/// its fields (`""` for a field without one), the fields, and whether its type
+/// is opaque. `external` takes the module and the type.
+///
+@external(webassembly, "builtins", "dynamic_view")
+@internal
+pub fn view(
+  _data: Dynamic,
+  int _int: fn(Int) -> v,
+  float _float: fn(Float) -> v,
+  string _string: fn(String) -> v,
+  bool _bool: fn(Bool) -> v,
+  nil _nil: v,
+  bit_array _bit_array: fn(BitArray) -> v,
+  utf_codepoint _utf_codepoint: fn(UtfCodepoint) -> v,
+  tuple _tuple: fn(List(Dynamic)) -> v,
+  list _list: fn(List(Dynamic)) -> v,
+  empty_dict _empty_dict: v,
+  entry _entry: fn(Dynamic, Dynamic, Dynamic) -> v,
+  record _record: fn(String, String, String, List(String), List(Dynamic), Bool) ->
+    v,
+  function _function: fn(Int) -> v,
+  external _external: fn(String, String) -> v,
+) -> v {
+  panic as "only for WebAssembly"
+}

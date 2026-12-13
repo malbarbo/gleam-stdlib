@@ -23,7 +23,7 @@ import gleam/dynamic.{type Dynamic}
 pub fn set(key: String, value: Dynamic) -> Nil {
   values()
   |> dict.insert(dynamic.string(key), value)
-  |> from_dict
+  |> cast
   |> global_set
 }
 
@@ -52,8 +52,8 @@ fn global_set(_value: Dynamic) -> Nil {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "dynamic_dict")
-fn from_dict(_values: Dict(Dynamic, Dynamic)) -> Dynamic {
+@external(webassembly, "builtins", "_dynamic_cast")
+fn cast(_value: a) -> Dynamic {
   panic as "only on the WebAssembly target"
 }
 

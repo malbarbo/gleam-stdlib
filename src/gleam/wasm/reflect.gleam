@@ -61,23 +61,27 @@ pub type Field {
 /// Opens one level of `value`.
 ///
 pub fn view(value: Dynamic) -> Value {
-  dynamic_view(
+  dynamic.view(
     value,
-    Int,
-    Float,
-    String,
-    Bool,
-    Nil,
-    BitArray,
-    UtfCodepoint,
-    Tuple,
-    Empty,
-    Cons,
-    EmptyDict,
-    Entry,
-    record,
-    Function,
-    fn(module, name) { External(Type(module, name)) },
+    int: Int,
+    float: Float,
+    string: String,
+    bool: Bool,
+    nil: Nil,
+    bit_array: BitArray,
+    utf_codepoint: UtfCodepoint,
+    tuple: Tuple,
+    list: fn(items) {
+      case items {
+        [] -> Empty
+        [first, ..rest] -> Cons(first:, rest: dynamic.list(rest))
+      }
+    },
+    empty_dict: EmptyDict,
+    entry: Entry,
+    record:,
+    function: Function,
+    external: fn(module, name) { External(Type(module, name)) },
   )
 }
 
@@ -111,26 +115,4 @@ fn record(
       }
     })
   Record(Type(module, name), constructor, fields, is_opaque)
-}
-
-@external(webassembly, "builtins", "dynamic_view")
-fn dynamic_view(
-  _data: Dynamic,
-  _int: fn(Int) -> v,
-  _float: fn(Float) -> v,
-  _string: fn(String) -> v,
-  _bool: fn(Bool) -> v,
-  _nil: v,
-  _bit_array: fn(BitArray) -> v,
-  _utf_codepoint: fn(UtfCodepoint) -> v,
-  _tuple: fn(List(Dynamic)) -> v,
-  _empty: v,
-  _cons: fn(Dynamic, Dynamic) -> v,
-  _empty_dict: v,
-  _entry: fn(Dynamic, Dynamic, Dynamic) -> v,
-  _record: fn(String, String, String, List(String), List(Dynamic), Bool) -> v,
-  _function: fn(Int) -> v,
-  _external: fn(String, String) -> v,
-) -> v {
-  panic as "only on the WebAssembly target"
 }

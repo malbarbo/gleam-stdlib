@@ -274,6 +274,7 @@
 //// assert result == Ok(GymLeader("Misty", Water))
 //// ```
 
+@target(erlang)
 import gleam/bit_array
 import gleam/dict.{type Dict}
 import gleam/dynamic
@@ -281,6 +282,8 @@ import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/string
+import gleam/wasm/reflect
 
 /// `Dynamic` data is data that we don't know the type of yet, originating from
 /// external untyped systems.
@@ -669,9 +672,20 @@ fn decode_string(data: Dynamic) -> #(String, List(DecodeError)) {
   run_dynamic_function(data, "String", dynamic_string)
 }
 
+@target(webassembly)
+fn dynamic_string(data: Dynamic) -> Result(String, String) {
+  case reflect.view(data) {
+    reflect.String(value) -> Ok(value)
+    _ -> Error("")
+  }
+}
+
+@target(javascript)
 @external(javascript, "../../gleam_stdlib.mjs", "string")
-@external(webassembly, "builtins", "dynamic_decode_string")
-fn dynamic_string(from data: Dynamic) -> Result(String, String) {
+fn dynamic_string(data: Dynamic) -> Result(String, String)
+
+@target(erlang)
+fn dynamic_string(data: Dynamic) -> Result(String, String) {
   case dynamic_bit_array(data) {
     Ok(data) ->
       case bit_array.to_string(data) {
@@ -728,8 +742,13 @@ fn decode_int(data: Dynamic) -> #(Int, List(DecodeError)) {
 
 @external(erlang, "gleam_stdlib", "int")
 @external(javascript, "../../gleam_stdlib.mjs", "int")
-@external(webassembly, "builtins", "dynamic_decode_int")
-fn dynamic_int(data: Dynamic) -> Result(Int, Int)
+fn dynamic_int(data: Dynamic) -> Result(Int, Int) {
+  case reflect.view(data) {
+    reflect.Int(value) -> Ok(value)
+    reflect.UtfCodepoint(value) -> Ok(string.utf_codepoint_to_int(value))
+    _ -> Error(0)
+  }
+}
 
 /// A decoder that decodes `Float` values.
 ///
@@ -755,8 +774,12 @@ fn decode_float(data: Dynamic) -> #(Float, List(DecodeError)) {
 
 @external(erlang, "gleam_stdlib", "float")
 @external(javascript, "../../gleam_stdlib.mjs", "float")
-@external(webassembly, "builtins", "dynamic_decode_float")
-fn dynamic_float(data: Dynamic) -> Result(Float, Float)
+fn dynamic_float(data: Dynamic) -> Result(Float, Float) {
+  case reflect.view(data) {
+    reflect.Float(value) -> Ok(value)
+    _ -> Error(0.0)
+  }
+}
 
 /// A decoder that decodes `Dynamic` values. This decoder never returns an error.
 ///
@@ -790,8 +813,12 @@ fn decode_bit_array(data: Dynamic) -> #(BitArray, List(DecodeError)) {
 
 @external(erlang, "gleam_stdlib", "bit_array")
 @external(javascript, "../../gleam_stdlib.mjs", "bit_array")
-@external(webassembly, "builtins", "dynamic_decode_bit_array")
-fn dynamic_bit_array(data: Dynamic) -> Result(BitArray, BitArray)
+fn dynamic_bit_array(data: Dynamic) -> Result(BitArray, BitArray) {
+  case reflect.view(data) {
+    reflect.BitArray(value) -> Ok(value)
+    _ -> Error(<<>>)
+  }
+}
 
 /// A decoder that decodes lists where all elements are decoded with a given
 /// decoder.
@@ -849,8 +876,26 @@ fn decode_list_items(
   }
 }
 
-@external(webassembly, "builtins", "dynamic_decode_list_items")
-fn dynamic_list_items(data: Dynamic) -> Result(List(Dynamic), Nil)
+fn dynamic_list_items(data: Dynamic) -> Result(List(Dynamic), Nil) {
+  let error = Error(Nil)
+  dynamic.view(
+    data,
+    int: fn(_) { error },
+    float: fn(_) { error },
+    string: fn(_) { error },
+    bool: fn(_) { error },
+    nil: error,
+    bit_array: fn(_) { error },
+    utf_codepoint: fn(_) { error },
+    tuple: Ok,
+    list: Ok,
+    empty_dict: error,
+    entry: fn(_, _, _) { error },
+    record: fn(_, _, _, _, _, _) { error },
+    function: fn(_) { error },
+    external: fn(_, _) { error },
+  )
+}
 
 /// A decoder that decodes dicts where all keys and values are decoded with
 /// given decoders.
@@ -1177,5 +1222,6 @@ fn cast(a: anything) -> Dynamic
 
 @external(erlang, "gleam_stdlib", "is_null")
 @external(javascript, "../../gleam_stdlib.mjs", "is_null")
-@external(webassembly, "builtins", "dynamic_is_null")
-fn is_null(a: Dynamic) -> Bool
+fn is_null(a: Dynamic) -> Bool {
+  a == dynamic.nil()
+}

@@ -22,10 +22,8 @@
 //// ```
 
 import gleam/dynamic.{type Dynamic}
-import gleam/int
 import gleam/list
-import gleam/option.{type Option, None, Some}
-import gleam/wasm/reflect
+import gleam/option.{type Option, None}
 
 /// A failure, at the expression that raised it. `file` is the path of the
 /// module from the root of its package, like `src/app.gleam`. `function` is
@@ -110,26 +108,10 @@ pub fn default_message(kind: Kind) -> String {
 /// one.
 ///
 pub fn catch(run: fn() -> a) -> Result(a, Failure) {
-  catch_with(
-    run,
-    Ok,
-    fn(kind, file, module, function, line, message, has_message, details) {
-      let assert Ok(line) = int.parse(line) as "the line of a failure"
-      let message = case has_message {
-        True -> Some(message)
-        False -> None
-      }
-      Error(Failure(
-        kind: kind_of(kind),
-        file:,
-        module:,
-        function:,
-        line:,
-        message:,
-        details: details_of(details),
-      ))
-    },
-  )
+  case do_catch(run) {
+    Ok(value) -> Ok(value)
+    Error(raised) -> Error(failure_of(raised))
+  }
 }
 
 /// Like `catch`, and a stack overflow in `run` is a `StackOverflow` failure
@@ -140,86 +122,89 @@ pub fn catch(run: fn() -> a) -> Result(a, Failure) {
 /// `module` and `function`, and a `line` of 0.
 ///
 pub fn isolate(run: fn() -> a) -> Result(a, Failure) {
-  try_with(fn() { catch(run) }, fn(result) { result }, fn() {
-    Error(Failure(
-      kind: StackOverflow,
-      file: "",
-      module: "",
-      function: "",
-      line: 0,
-      message: None,
-      details: NoDetails,
-    ))
-  })
-}
-
-// The compiler gives `Nil` for a failure without details. The tuple of a
-// `let assert` has the value first and then positions, and the tuple of an
-// `assert` has positions first and then its kind.
-fn details_of(details: Dynamic) -> Details {
-  case tuple(details) {
-    [value, _, _, kind, ..rest] ->
-      case reflect.view(kind), rest {
-        reflect.Int(_), [_] -> LetAssertValue(value)
-        reflect.String("binary_operator"), [operator, left, right] ->
-          BinaryOperator(string(operator), asserted(left), asserted(right))
-        reflect.String("function_call"), [arguments] ->
-          FunctionCall(list.map(tuple(arguments), asserted))
-        reflect.String("expression"), [expression] ->
-          Expression(asserted(expression))
-        _, _ -> NoDetails
-      }
-    _ -> NoDetails
+  case stack_overflow_try(fn() { catch(run) }) {
+    Ok(result) -> result
+    Error(Nil) ->
+      Error(Failure(
+        kind: StackOverflow,
+        file: "",
+        module: "",
+        function: "",
+        line: 0,
+        message: None,
+        details: NoDetails,
+      ))
   }
 }
 
-// An expression of an `assert` is the tuple `#(kind, value, start, end)`.
-fn asserted(expression: Dynamic) -> Asserted {
-  case tuple(expression) {
-    [kind, value, _, _] ->
-      case string(kind) {
-        "unevaluated" -> Unevaluated
-        kind -> Evaluated(value:, literal: kind == "literal")
-      }
-    _ -> Unevaluated
-  }
+fn failure_of(raised: Raised) -> Failure {
+  failure_view(
+    raised,
+    panicked: #(Panic, NoDetails),
+    todo_: #(Todo, NoDetails),
+    let_assert: fn(value) { #(LetAssert, LetAssertValue(value)) },
+    binary_operator: fn(operator, left, right) {
+      #(Assert, BinaryOperator(operator, asserted_of(left), asserted_of(right)))
+    },
+    function_call: fn(arguments) {
+      #(Assert, FunctionCall(list.map(arguments, asserted_of)))
+    },
+    expression: fn(expression) {
+      #(Assert, Expression(asserted_of(expression)))
+    },
+    int_overflow: #(IntOverflow, NoDetails),
+    stack_overflow: #(StackOverflow, NoDetails),
+    with: fn(cause, file, module, function, line, message) {
+      let #(kind, details) = cause
+      let message = option.from_result(message)
+      Failure(kind:, file:, module:, function:, line:, message:, details:)
+    },
+  )
 }
 
-fn tuple(value: Dynamic) -> List(Dynamic) {
-  case reflect.view(value) {
-    reflect.Tuple(items) -> items
-    _ -> []
-  }
+fn asserted_of(operand: Operand) -> Asserted {
+  asserted_view(operand, evaluated: Evaluated, unevaluated: Unevaluated)
 }
 
-fn string(value: Dynamic) -> String {
-  case reflect.view(value) {
-    reflect.String(string) -> string
-    _ -> ""
-  }
-}
+/// A `Failure`, as the compiler makes it.
+@external(webassembly, "builtins", "Failure")
+type Raised
 
-fn kind_of(name: String) -> Kind {
-  case name {
-    "panic" -> Panic
-    "todo" -> Todo
-    "let_assert" -> LetAssert
-    "int_overflow" -> IntOverflow
-    "stack_overflow" -> StackOverflow
-    _ -> Assert
-  }
-}
+/// An `Asserted`, as the compiler makes it.
+@external(webassembly, "builtins", "Asserted")
+type Operand
 
-@external(webassembly, "builtins", "_catch")
-fn catch_with(
-  _run: fn() -> a,
-  _ok: fn(a) -> b,
-  _error: fn(String, String, String, String, String, String, Bool, Dynamic) -> b,
-) -> b {
+@external(webassembly, "builtins", "failure_catch")
+fn do_catch(_run: fn() -> a) -> Result(a, Raised) {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_try")
-fn try_with(_run: fn() -> a, _ok: fn(a) -> b, _overflow: fn() -> b) -> b {
+@external(webassembly, "builtins", "stack_overflow_try")
+fn stack_overflow_try(_run: fn() -> a) -> Result(a, Nil) {
+  panic as "only on the WebAssembly target"
+}
+
+@external(webassembly, "builtins", "failure_view")
+fn failure_view(
+  _raised: Raised,
+  panicked _panicked: c,
+  todo_ _todo: c,
+  let_assert _let_assert: fn(Dynamic) -> c,
+  binary_operator _binary_operator: fn(String, Operand, Operand) -> c,
+  function_call _function_call: fn(List(Operand)) -> c,
+  expression _expression: fn(Operand) -> c,
+  int_overflow _int_overflow: c,
+  stack_overflow _stack_overflow: c,
+  with _with: fn(c, String, String, String, Int, Result(String, Nil)) -> v,
+) -> v {
+  panic as "only on the WebAssembly target"
+}
+
+@external(webassembly, "builtins", "asserted_view")
+fn asserted_view(
+  _operand: Operand,
+  evaluated _evaluated: fn(Dynamic, Bool) -> v,
+  unevaluated _unevaluated: v,
+) -> v {
   panic as "only on the WebAssembly target"
 }

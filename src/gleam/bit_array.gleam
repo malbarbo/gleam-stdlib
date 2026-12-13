@@ -101,8 +101,12 @@ fn is_utf8_loop(bits: BitArray) -> Bool {
 }
 
 @target(webassembly)
-@external(webassembly, "builtins", "bit_array_is_utf8")
-fn is_utf8_loop(bits: BitArray) -> Bool
+fn is_utf8_loop(bits: BitArray) -> Bool {
+  case to_string(bits) {
+    Ok(_) -> True
+    Error(_) -> False
+  }
+}
 
 @target(javascript)
 fn is_utf8_loop(bits: BitArray) -> Bool {

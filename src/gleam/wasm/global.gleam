@@ -42,17 +42,17 @@ fn values() -> Dict(Dynamic, Dynamic) {
   }
 }
 
-@external(webassembly, "builtins", "_global_get")
+@external(webassembly, "builtins", "global_get")
 fn global_get() -> Dynamic {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_global_set")
+@external(webassembly, "builtins", "global_set")
 fn global_set(_value: Dynamic) -> Nil {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_dynamic_cast")
+@external(webassembly, "builtins", "dynamic_cast")
 fn cast(_value: a) -> Dynamic {
   panic as "only on the WebAssembly target"
 }

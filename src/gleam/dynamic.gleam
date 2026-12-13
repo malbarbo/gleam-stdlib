@@ -133,7 +133,7 @@ pub fn nil() -> Dynamic {
 
 @external(erlang, "gleam_stdlib", "identity")
 @external(javascript, "../gleam_stdlib.mjs", "identity")
-@external(webassembly, "builtins", "_dynamic_cast")
+@external(webassembly, "builtins", "dynamic_cast")
 fn cast(a: anything) -> Dynamic
 
 /// Opens one level of `data` on WebAssembly, calling the function for its

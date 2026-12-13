@@ -307,13 +307,13 @@ pub fn drop(string: String, start: Int) -> String {
 }
 
 /// The number of code units.
-@external(webassembly, "builtins", "_string_codeunit_size")
+@external(webassembly, "builtins", "string_codeunit_size")
 pub fn size(_string: String) -> Int {
   panic as "only for WebAssembly"
 }
 
 /// The `size` code units from `start`.
-@external(webassembly, "builtins", "_string_codeunit_slice")
+@external(webassembly, "builtins", "string_codeunit_slice")
 pub fn slice(_string: String, _start: Int, _size: Int) -> String {
   panic as "only for WebAssembly"
 }
@@ -325,7 +325,7 @@ pub fn codeunit_at(_string: String, _index: Int) -> Int {
 }
 
 /// The index of the first `pattern` from `start`, or -1 without one.
-@external(webassembly, "builtins", "_string_find")
+@external(webassembly, "builtins", "string_find")
 pub fn find(_string: String, _pattern: String, _start: Int) -> Int {
   panic as "only for WebAssembly"
 }
@@ -360,12 +360,12 @@ fn grapheme_break(_last: Int, _next: Int) -> Int {
   panic as "only for WebAssembly"
 }
 
-@external(webassembly, "builtins", "_string_join")
+@external(webassembly, "builtins", "string_join")
 pub fn join(_strings: List(String), _separator: String) -> String {
   panic as "only for WebAssembly"
 }
 
-@external(webassembly, "builtins", "_unsafe_int_to_utf_codepoint")
+@external(webassembly, "builtins", "unsafe_int_to_utf_codepoint")
 pub fn unsafe_int_to_codepoint(_codepoint: Int) -> UtfCodepoint {
   panic as "only for WebAssembly"
 }

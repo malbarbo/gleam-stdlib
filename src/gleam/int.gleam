@@ -262,7 +262,7 @@ pub fn to_base36(x: Int) -> String {
 /// ```
 ///
 @external(erlang, "erlang", "float")
-@external(webassembly, "builtins", "_int_to_float")
+@external(webassembly, "builtins", "int_to_float")
 pub fn to_float(x: Int) -> Float {
   bigint_to_float(x)
 }
@@ -714,7 +714,7 @@ pub fn subtract(a: Int, b: Int) -> Int {
 /// provides faster bitwise operations.
 ///
 @external(erlang, "erlang", "band")
-@external(webassembly, "builtins", "_int_bitwise_and")
+@external(webassembly, "builtins", "int_bitwise_and")
 pub fn bitwise_and(x: Int, y: Int) -> Int {
   int_bitwise_and(x, y)
 }
@@ -755,7 +755,7 @@ pub fn bitwise_not(x: Int) -> Int {
 /// provides faster bitwise operations.
 ///
 @external(erlang, "erlang", "bor")
-@external(webassembly, "builtins", "_int_bitwise_or")
+@external(webassembly, "builtins", "int_bitwise_or")
 pub fn bitwise_or(x: Int, y: Int) -> Int {
   int_bitwise_or(x, y)
 }
@@ -777,7 +777,7 @@ fn int_bitwise_or(x: Int, y: Int) -> Int
 /// provides faster bitwise operations.
 ///
 @external(erlang, "erlang", "bxor")
-@external(webassembly, "builtins", "_int_bitwise_exclusive_or")
+@external(webassembly, "builtins", "int_bitwise_exclusive_or")
 pub fn bitwise_exclusive_or(x: Int, y: Int) -> Int {
   int_bitwise_exclusive_or(x, y)
 }
@@ -799,7 +799,7 @@ fn int_bitwise_exclusive_or(x: Int, y: Int) -> Int
 /// provides faster bitwise operations.
 ///
 @external(erlang, "erlang", "bsl")
-@external(webassembly, "builtins", "_int_bitwise_shift_left")
+@external(webassembly, "builtins", "int_bitwise_shift_left")
 pub fn bitwise_shift_left(x: Int, y: Int) -> Int {
   int_bitwise_shift_left(x, y)
 }
@@ -821,7 +821,7 @@ fn int_bitwise_shift_left(x: Int, y: Int) -> Int
 /// provides faster bitwise operations.
 ///
 @external(erlang, "erlang", "bsr")
-@external(webassembly, "builtins", "_int_bitwise_shift_right")
+@external(webassembly, "builtins", "int_bitwise_shift_right")
 pub fn bitwise_shift_right(x: Int, y: Int) -> Int {
   int_bitwise_shift_right(x, y)
 }

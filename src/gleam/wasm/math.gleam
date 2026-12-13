@@ -17,7 +17,7 @@
 
 /// Returns the square root of `x`, which must not be negative.
 ///
-@external(webassembly, "builtins", "_float_square_root")
+@external(webassembly, "builtins", "float_square_root")
 pub fn sqrt(x: Float) -> Float {
   panic as "only on the WebAssembly target"
 }

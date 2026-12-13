@@ -108,7 +108,7 @@ fn codepoint(number: Int) -> UtfCodepoint {
   text.unsafe_int_to_codepoint(number)
 }
 
-@external(webassembly, "builtins", "_int_bitwise_shift_left")
+@external(webassembly, "builtins", "int_bitwise_shift_left")
 fn shift_left(_number: Int, _amount: Int) -> Int {
   panic as "only for WebAssembly"
 }

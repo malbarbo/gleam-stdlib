@@ -163,42 +163,42 @@ fn unsigned(n: I32) -> Int {
   wasm.unsigned(wasm.i32_to_int(n))
 }
 
-@external(webassembly, "builtins", "_arena_base")
+@external(webassembly, "builtins", "arena_base")
 fn arena_base() -> I32 {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_arena_mark")
+@external(webassembly, "builtins", "arena_mark")
 fn arena_mark() -> I32 {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_arena_release")
+@external(webassembly, "builtins", "arena_release")
 fn arena_release(_mark: I32) -> Nil {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_arena_alloc")
+@external(webassembly, "builtins", "arena_alloc")
 fn arena_alloc(_size: I32) -> I32 {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_memory_load_u32")
+@external(webassembly, "builtins", "memory_load_u32")
 fn memory_load_u32(_address: I32) -> I32 {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_memory_load_i64")
+@external(webassembly, "builtins", "memory_load_i64")
 fn memory_load_i64(_address: I32) -> I64 {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_memory_store_u32")
+@external(webassembly, "builtins", "memory_store_u32")
 fn memory_store_u32(_address: I32, _value: I32) -> Nil {
   panic as "only on the WebAssembly target"
 }
 
-@external(webassembly, "builtins", "_memory_store_i64")
+@external(webassembly, "builtins", "memory_store_i64")
 fn memory_store_i64(_address: I32, _value: I64) -> Nil {
   panic as "only on the WebAssembly target"
 }

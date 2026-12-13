@@ -1217,7 +1217,7 @@ pub fn recursive(inner: fn() -> Decoder(a)) -> Decoder(a) {
 
 @external(erlang, "gleam_stdlib", "identity")
 @external(javascript, "../../gleam_stdlib.mjs", "identity")
-@external(webassembly, "builtins", "_dynamic_cast")
+@external(webassembly, "builtins", "dynamic_cast")
 fn cast(a: anything) -> Dynamic
 
 @external(erlang, "gleam_stdlib", "is_null")

@@ -215,7 +215,7 @@ pub fn max(a: Float, b: Float) -> Float {
 /// ```
 ///
 @external(erlang, "math", "ceil")
-@external(webassembly, "builtins", "_float_ceiling")
+@external(webassembly, "builtins", "float_ceiling")
 pub fn ceiling(x: Float) -> Float {
   float_ceiling(x)
 }
@@ -232,7 +232,7 @@ fn float_ceiling(x: Float) -> Float
 /// ```
 ///
 @external(erlang, "math", "floor")
-@external(webassembly, "builtins", "_float_floor")
+@external(webassembly, "builtins", "float_floor")
 pub fn floor(x: Float) -> Float {
   float_floor(x)
 }
@@ -253,7 +253,7 @@ fn float_floor(x: Float) -> Float
 /// ```
 ///
 @external(erlang, "erlang", "round")
-@external(webassembly, "builtins", "_float_round")
+@external(webassembly, "builtins", "float_round")
 pub fn round(x: Float) -> Int {
   case x >=. 0.0 {
     True -> js_round(x)
@@ -273,7 +273,7 @@ fn js_round(a: Float) -> Int
 /// ```
 ///
 @external(erlang, "erlang", "trunc")
-@external(webassembly, "builtins", "_float_truncate")
+@external(webassembly, "builtins", "float_truncate")
 pub fn truncate(x: Float) -> Int {
   float_truncate(x)
 }
@@ -326,7 +326,7 @@ fn round_to_float(x: Float) -> Float {
 
 @external(erlang, "erlang", "float")
 @external(javascript, "../gleam_stdlib.mjs", "bigint_to_float")
-@external(webassembly, "builtins", "_int_to_float")
+@external(webassembly, "builtins", "int_to_float")
 fn do_to_float(a: Int) -> Float
 
 /// Returns the absolute value of the input as a `Float`.

@@ -180,7 +180,7 @@ pub fn compare(a: String, b: String) -> order.Order {
 
 @external(erlang, "gleam_stdlib", "less_than")
 @external(javascript, "../gleam_stdlib.mjs", "less_than")
-@external(webassembly, "builtins", "_string_less_than")
+@external(webassembly, "builtins", "string_less_than")
 fn less_than(a: String, b: String) -> Bool
 
 /// Takes a substring given a start grapheme index and a length. Negative indexes
@@ -356,7 +356,7 @@ pub fn contains(does haystack: String, contain needle: String) -> Bool {
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "string_starts_with")
-@external(webassembly, "builtins", "_string_starts_with")
+@external(webassembly, "builtins", "string_starts_with")
 pub fn starts_with(string: String, prefix: String) -> Bool {
   string_starts_with(string, prefix)
 }
@@ -373,7 +373,7 @@ fn string_starts_with(string: String, prefix: String) -> Bool
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "string_ends_with")
-@external(webassembly, "builtins", "_string_ends_with")
+@external(webassembly, "builtins", "string_ends_with")
 pub fn ends_with(string: String, suffix: String) -> Bool {
   string_ends_with(string, suffix)
 }
@@ -554,7 +554,7 @@ fn repeat_loop(times: Int, doubling_acc: String, acc: String) -> String {
 ///   == "home/evan/Desktop"
 /// ```
 ///
-@external(webassembly, "builtins", "_string_join")
+@external(webassembly, "builtins", "string_join")
 pub fn join(strings: List(String), with separator: String) -> String {
   case strings {
     [] -> ""
@@ -773,7 +773,7 @@ fn to_graphemes_loop(string: String, acc: List(String)) -> List(String) {
 
 @external(erlang, "gleam_stdlib", "identity")
 @external(javascript, "../gleam_stdlib.mjs", "codepoint")
-@external(webassembly, "builtins", "_unsafe_int_to_utf_codepoint")
+@external(webassembly, "builtins", "unsafe_int_to_utf_codepoint")
 fn unsafe_int_to_utf_codepoint(a: Int) -> UtfCodepoint
 
 /// Converts a `String` to a `List` of `UtfCodepoint`.
@@ -882,7 +882,7 @@ pub fn utf_codepoint(value: Int) -> Result(UtfCodepoint, Nil) {
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "identity")
-@external(webassembly, "builtins", "_utf_codepoint_to_int")
+@external(webassembly, "builtins", "utf_codepoint_to_int")
 pub fn utf_codepoint_to_int(cp: UtfCodepoint) -> Int {
   string_utf_codepoint_to_int(cp)
 }
@@ -1015,7 +1015,7 @@ pub fn capitalise(string: String) -> String {
 /// could use very large amounts of memory, potentially causing runtime
 /// problems.
 ///
-@external(webassembly, "builtins", "_inspect")
+@external(webassembly, "builtins", "inspect")
 pub fn inspect(term: anything) -> String {
   term
   |> do_inspect
@@ -1037,7 +1037,7 @@ fn do_inspect(term: anything) -> StringTree
 /// assert string.byte_size("🏳️‍⚧️🏳️‍🌈👩🏾‍❤️‍👨🏻") == 58
 /// ```
 ///
-@external(webassembly, "builtins", "_string_byte_size")
+@external(webassembly, "builtins", "string_byte_size")
 pub fn byte_size(string: String) -> Int {
   string_byte_size(string)
 }

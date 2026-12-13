@@ -79,5 +79,5 @@ type Wibble {
 }
 
 @target(webassembly)
-@external(webassembly, "builtins", "_dynamic_cast")
+@external(webassembly, "builtins", "dynamic_cast")
 fn cast(value: a) -> dynamic.Dynamic

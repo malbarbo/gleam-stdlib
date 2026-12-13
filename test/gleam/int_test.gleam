@@ -1,6 +1,7 @@
 import gleam/int
 import gleam/list
 import gleam/order
+import gleam/string
 
 pub fn absolute_value_positive_test() {
   assert int.absolute_value(123) == 123
@@ -64,6 +65,76 @@ pub fn parse_invalid_test() {
 
 pub fn parse_float_test() {
   assert int.parse("1.23") == Error(Nil)
+}
+
+pub fn parse_sign_test() {
+  assert int.parse("+123") == Ok(123)
+  assert int.parse("-0") == Ok(0)
+  assert int.parse("+") == Error(Nil)
+  assert int.parse("-") == Error(Nil)
+  assert int.parse("--1") == Error(Nil)
+  assert int.parse("+-1") == Error(Nil)
+}
+
+pub fn parse_not_digits_test() {
+  assert int.parse("1_000") == Error(Nil)
+  assert int.parse(" 1") == Error(Nil)
+  assert int.parse("1 ") == Error(Nil)
+  assert int.parse("0x10") == Error(Nil)
+  assert int.parse("1a") == Error(Nil)
+  assert int.parse("١") == Error(Nil)
+}
+
+@target(webassembly)
+pub fn parse_limits_test() {
+  let max = int.bitwise_not(min_int())
+  assert int.parse(int.to_string(max)) == Ok(max)
+  assert int.parse(int.to_string(min_int())) == Ok(min_int())
+  let #(after_max, before_min) = case max == 2_147_483_647 {
+    True -> #("2147483648", "-2147483649")
+    False -> #("9223372036854775808", "-9223372036854775809")
+  }
+  assert int.parse(after_max) == Error(Nil)
+  assert int.parse(before_min) == Error(Nil)
+  assert int.parse(int.to_string(max) <> "0") == Error(Nil)
+  assert int.parse("-99999999999999999999999999") == Error(Nil)
+}
+
+// JavaScript does not take the sign.
+@target(webassembly)
+pub fn base_parse_plus_test() {
+  assert int.base_parse("+101", 2) == Ok(5)
+}
+
+@target(webassembly)
+pub fn base_limits_test() {
+  let max = int.bitwise_not(min_int())
+  list.each([2, 3, 8, 10, 16, 35, 36], fn(base) {
+    let assert Ok(text) = int.to_base_string(max, base)
+    assert int.base_parse(text, base) == Ok(max)
+    assert int.base_parse(text <> "0", base) == Error(Nil)
+    let assert Ok(text) = int.to_base_string(min_int(), base)
+    assert int.base_parse(text, base) == Ok(min_int())
+    assert int.base_parse(string.drop_start(text, 1), base) == Error(Nil)
+  })
+}
+
+@target(webassembly)
+fn min_int() -> Int {
+  case int.bitwise_shift_left(1, 63) {
+    0 -> int.bitwise_shift_left(1, 31)
+    min -> min
+  }
+}
+
+pub fn base_parse_digits_test() {
+  assert int.base_parse("Ff", 16) == Ok(255)
+  assert int.base_parse("zZ", 36) == Ok(1295)
+  assert int.base_parse("102", 2) == Error(Nil)
+  assert int.base_parse("", 16) == Error(Nil)
+  assert int.base_parse("-", 16) == Error(Nil)
+  assert int.base_parse("0x1", 16) == Error(Nil)
+  assert int.to_base_string(0, 2) == Ok("0")
 }
 
 pub fn base_parse_hex_test() {

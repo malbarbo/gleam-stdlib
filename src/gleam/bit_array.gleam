@@ -3,6 +3,8 @@
 import gleam/int
 import gleam/order
 import gleam/string
+import gleam/wasm/internal/base16
+import gleam/wasm/internal/base64
 
 /// Converts a string type into a bit array of UTF8 encoded data.
 ///
@@ -10,13 +12,10 @@ import gleam/string
 /// JavaScript.
 ///
 @external(erlang, "gleam_stdlib", "identity")
-@external(webassembly, "builtins", "bit_array_from_string")
-pub fn from_string(x: String) -> BitArray {
-  bit_array_from_string(x)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "bit_array_from_string")
-fn bit_array_from_string(x: String) -> BitArray
+pub fn from_string(x: String) -> BitArray {
+  <<x:utf8>>
+}
 
 /// Returns an integer which is the number of bits in the bit array.
 ///
@@ -28,17 +27,13 @@ pub fn bit_size(x: BitArray) -> Int
 /// Returns an integer which is the number of bytes in the bit array.
 ///
 @external(erlang, "erlang", "byte_size")
-@external(webassembly, "builtins", "bit_array_byte_size")
-pub fn byte_size(x: BitArray) -> Int {
-  bit_array_byte_size(x)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "bit_array_byte_size")
-fn bit_array_byte_size(x: BitArray) -> Int
+pub fn byte_size(x: BitArray) -> Int {
+  int.bitwise_shift_right(bit_size(x) + 7, 3)
+}
 
 /// Pads a bit array with zeros so that it is a whole number of bytes.
 ///
-@external(webassembly, "builtins", "bit_array_pad_to_bytes")
 pub fn pad_to_bytes(data: BitArray) -> BitArray {
   case bit_size(data) % 8 {
     0 -> data
@@ -164,28 +159,29 @@ fn bit_array_concat(bit_arrays: List(BitArray)) -> BitArray
 /// with zero bits prior to being encoded.
 ///
 @external(erlang, "gleam_stdlib", "base64_encode")
-@external(webassembly, "builtins", "bit_array_base64_encode")
-pub fn base64_encode(input: BitArray, padding: Bool) -> String {
-  bit_array_base64_encode(input, padding)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "bit_array_base64_encode")
-fn bit_array_base64_encode(input: BitArray, padding: Bool) -> String
+pub fn base64_encode(input: BitArray, padding: Bool) -> String {
+  base64.encode(pad_to_bytes(input), padding)
+}
 
 /// Decodes a base 64 encoded string into a `BitArray`.
 ///
-@external(webassembly, "builtins", "bit_array_base64_decode")
 pub fn base64_decode(encoded: String) -> Result(BitArray, Nil) {
-  let padded = case byte_size(from_string(encoded)) % 4 {
+  decode64(complete_base64(encoded))
+}
+
+fn complete_base64(encoded: String) -> String {
+  case byte_size(from_string(encoded)) % 4 {
     0 -> encoded
     n -> string.append(encoded, string.repeat("=", 4 - n))
   }
-  decode64(padded)
 }
 
 @external(erlang, "gleam_stdlib", "base64_decode")
 @external(javascript, "../gleam_stdlib.mjs", "bit_array_base64_decode")
-fn decode64(a: String) -> Result(BitArray, Nil)
+fn decode64(a: String) -> Result(BitArray, Nil) {
+  base64.decode(a)
+}
 
 /// Encodes a `BitArray` into a base 64 encoded string with URL and filename
 /// safe alphabet.
@@ -193,8 +189,25 @@ fn decode64(a: String) -> Result(BitArray, Nil)
 /// If the bit array does not contain a whole number of bytes then it is padded
 /// with zero bits prior to being encoded.
 ///
-@external(webassembly, "builtins", "bit_array_base64_url_encode")
 pub fn base64_url_encode(input: BitArray, padding: Bool) -> String {
+  do_base64_url_encode(input, padding)
+}
+
+@target(webassembly)
+fn do_base64_url_encode(input: BitArray, padding: Bool) -> String {
+  base64.url_encode(pad_to_bytes(input), padding)
+}
+
+@target(erlang)
+fn do_base64_url_encode(input: BitArray, padding: Bool) -> String {
+  input
+  |> base64_encode(padding)
+  |> string.replace("+", "-")
+  |> string.replace("/", "_")
+}
+
+@target(javascript)
+fn do_base64_url_encode(input: BitArray, padding: Bool) -> String {
   input
   |> base64_encode(padding)
   |> string.replace("+", "-")
@@ -204,8 +217,25 @@ pub fn base64_url_encode(input: BitArray, padding: Bool) -> String {
 /// Decodes a base 64 encoded string with URL and filename safe alphabet into a
 /// `BitArray`.
 ///
-@external(webassembly, "builtins", "bit_array_base64_url_decode")
 pub fn base64_url_decode(encoded: String) -> Result(BitArray, Nil) {
+  do_base64_url_decode(encoded)
+}
+
+@target(webassembly)
+fn do_base64_url_decode(encoded: String) -> Result(BitArray, Nil) {
+  base64.url_decode(complete_base64(encoded))
+}
+
+@target(erlang)
+fn do_base64_url_decode(encoded: String) -> Result(BitArray, Nil) {
+  encoded
+  |> string.replace("-", "+")
+  |> string.replace("_", "/")
+  |> base64_decode()
+}
+
+@target(javascript)
+fn do_base64_url_decode(encoded: String) -> Result(BitArray, Nil) {
   encoded
   |> string.replace("-", "+")
   |> string.replace("_", "/")
@@ -218,24 +248,18 @@ pub fn base64_url_decode(encoded: String) -> Result(BitArray, Nil) {
 /// with zero bits prior to being encoded.
 ///
 @external(erlang, "gleam_stdlib", "base16_encode")
-@external(webassembly, "builtins", "bit_array_base16_encode")
-pub fn base16_encode(input: BitArray) -> String {
-  bit_array_base16_encode(input)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "bit_array_base16_encode")
-fn bit_array_base16_encode(input: BitArray) -> String
+pub fn base16_encode(input: BitArray) -> String {
+  base16.encode(pad_to_bytes(input))
+}
 
 /// Decodes a base 16 encoded string into a `BitArray`.
 ///
 @external(erlang, "gleam_stdlib", "base16_decode")
-@external(webassembly, "builtins", "bit_array_base16_decode")
-pub fn base16_decode(input: String) -> Result(BitArray, Nil) {
-  bit_array_base16_decode(input)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "bit_array_base16_decode")
-fn bit_array_base16_decode(input: String) -> Result(BitArray, Nil)
+pub fn base16_decode(input: String) -> Result(BitArray, Nil) {
+  base16.decode(input)
+}
 
 /// Converts a bit array to a string containing the decimal value of each byte.
 ///
@@ -252,7 +276,6 @@ fn bit_array_base16_decode(input: String) -> Result(BitArray, Nil)
 /// assert bit_array.inspect(<<100, 5:3>>) == "<<100, 5:size(3)>>"
 /// ```
 ///
-@external(webassembly, "builtins", "bit_array_inspect")
 pub fn inspect(input: BitArray) -> String {
   inspect_loop(input, "<<") <> ">>"
 }
@@ -388,7 +411,6 @@ fn bit_array_to_int_and_size(a: BitArray) -> #(Int, Int)
 /// assert bit_array.starts_with(<<1, 2, 3, 4>>, <<1, 2>>)
 /// ```
 ///
-@external(webassembly, "builtins", "bit_array_starts_with")
 pub fn starts_with(bits: BitArray, prefix: BitArray) -> Bool {
   let prefix_size = bit_size(prefix)
 

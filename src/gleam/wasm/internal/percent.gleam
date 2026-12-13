@@ -128,8 +128,8 @@ fn decode_escapes(
     && !is_literal(string, index)
   {
     True -> {
-      let high = hex_value(text.codeunit_at(string, index + 1))
-      let low = hex_value(text.codeunit_at(string, index + 2))
+      let high = text.hex_value(text.codeunit_at(string, index + 1))
+      let low = text.hex_value(text.codeunit_at(string, index + 2))
       case high < 16 && low < 16 {
         True -> {
           let bytes = bytes * 256 + high * 16 + low
@@ -142,16 +142,6 @@ fn decode_escapes(
       let bits = <<bits:bits, text:utf8, bytes:size(size)>>
       decode_loop(string, index, text.find(string, "%", index), bits)
     }
-  }
-}
-
-/// The value of a digit in base 16, or 16 when `codeunit` is not one.
-fn hex_value(codeunit: Int) -> Int {
-  case codeunit {
-    _ if codeunit >= 0x30 && codeunit <= 0x39 -> codeunit - 0x30
-    _ if codeunit >= 0x41 && codeunit <= 0x46 -> codeunit - 0x37
-    _ if codeunit >= 0x61 && codeunit <= 0x66 -> codeunit - 0x57
-    _ -> 16
   }
 }
 

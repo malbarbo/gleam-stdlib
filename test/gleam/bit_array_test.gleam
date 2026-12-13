@@ -247,6 +247,38 @@ pub fn is_utf8_invalid_test() {
   assert !bit_array.is_utf8(<<255>>)
 }
 
+pub fn is_utf8_code_points_test() {
+  assert bit_array.is_utf8(<<"a€😀":utf8>>)
+  // Overlong, a surrogate, after U+10FFFF, incomplete and not whole bytes.
+  assert !bit_array.is_utf8(<<0xC0, 0x80>>)
+  assert !bit_array.is_utf8(<<0xED, 0xA0, 0x80>>)
+  assert !bit_array.is_utf8(<<0xF4, 0x90, 0x80, 0x80>>)
+  assert !bit_array.is_utf8(<<0xE2, 0x82>>)
+  assert !bit_array.is_utf8(<<97:7>>)
+}
+
+pub fn is_utf8_offset_test() {
+  let assert <<_:3, x:bits>> = <<0:3, "ø":utf8>>
+  assert bit_array.is_utf8(x)
+  let assert <<_:3, x:bits>> = <<0:3, "ø":utf8, 255>>
+  assert !bit_array.is_utf8(x)
+}
+
+pub fn base64_encode_sizes_test() {
+  assert bit_array.base64_encode(<<"A":utf8>>, True) == "QQ=="
+  assert bit_array.base64_encode(<<"A":utf8>>, False) == "QQ"
+  assert bit_array.base64_encode(<<"AB":utf8>>, True) == "QUI="
+  assert bit_array.base64_encode(<<"AB":utf8>>, False) == "QUI"
+  assert bit_array.base64_encode(<<"ABC":utf8>>, True) == "QUJD"
+  assert bit_array.base64_encode(<<"ABCD":utf8>>, False) == "QUJDRA"
+}
+
+pub fn base64_encode_offset_test() {
+  let assert <<_:3, rest:bits>> = <<1:3, "hello":utf8, 0:5>>
+  assert bit_array.base64_encode(rest, True) == "aGVsbG8A"
+  assert bit_array.base16_encode(rest) == "68656C6C6F00"
+}
+
 pub fn base64_encode_padded_test() {
   assert bit_array.base64_encode(<<255, 127, 254, 252>>, True) == "/3/+/A=="
 }
@@ -309,6 +341,52 @@ pub fn base64_decode_invalid_test() {
 
 pub fn base64_decode_invalid_padding_test() {
   assert bit_array.base64_decode("=AAA") == Error(Nil)
+}
+
+pub fn base64_decode_sizes_test() {
+  assert bit_array.base64_decode("QQ==") == Ok(<<"A":utf8>>)
+  assert bit_array.base64_decode("QUI=") == Ok(<<"AB":utf8>>)
+  assert bit_array.base64_decode("QUI") == Ok(<<"AB":utf8>>)
+  assert bit_array.base64_decode("QUJD") == Ok(<<"ABC":utf8>>)
+  // The bits after the last byte are ignored.
+  assert bit_array.base64_decode("QR==") == Ok(<<"A":utf8>>)
+  assert bit_array.base64_decode("QUJ=") == Ok(<<"AB":utf8>>)
+}
+
+pub fn base64_decode_not_digits_test() {
+  assert bit_array.base64_decode("-_==") == Error(Nil)
+  assert bit_array.base64_decode("ab$d") == Error(Nil)
+  assert bit_array.base64_decode("é===") == Error(Nil)
+  assert bit_array.base64_decode("QQ\u{C}==") == Error(Nil)
+}
+
+pub fn base64_decode_wrong_padding_test() {
+  assert bit_array.base64_decode("Q") == Error(Nil)
+  assert bit_array.base64_decode("Q===") == Error(Nil)
+  assert bit_array.base64_decode("====") == Error(Nil)
+  assert bit_array.base64_decode("=QQ=") == Error(Nil)
+  assert bit_array.base64_decode("QQ=A") == Error(Nil)
+  assert bit_array.base64_decode("QQ=AQ\n\n\n") == Error(Nil)
+  assert bit_array.base64_decode("QQ======") == Error(Nil)
+  assert bit_array.base64_decode("QQ==QQ==") == Error(Nil)
+}
+
+// Spaces, tabs and line breaks are skipped, but the missing `=` are counted
+// with them.
+pub fn base64_decode_spaces_test() {
+  assert bit_array.base64_decode("QU JD\n\n\n") == Ok(<<"ABC":utf8>>)
+  assert bit_array.base64_decode("QQ=  =\r\n") == Ok(<<"A":utf8>>)
+  assert bit_array.base64_decode("QUJD\nQQ==\n\n\n") == Ok(<<"ABCA":utf8>>)
+  assert bit_array.base64_decode("QQ== ") == Error(Nil)
+  assert bit_array.base64_decode("Q Q") == Error(Nil)
+  assert bit_array.base64_decode("QQ =") == Error(Nil)
+}
+
+pub fn base64_url_decode_both_alphabets_test() {
+  assert bit_array.base64_url_decode("-_==") == Ok(<<251>>)
+  assert bit_array.base64_url_decode("+/==") == Ok(<<251>>)
+  assert bit_array.base64_url_decode("__79/Ps")
+    == Ok(<<255, 254, 253, 252, 251>>)
 }
 
 pub fn base64_url_encode_padded_test() {
@@ -437,6 +515,15 @@ pub fn base16_decode_binary_test() {
 pub fn base16_decode_invalid_test() {
   // Not a hex string
   assert bit_array.base16_decode("?") == Error(Nil)
+}
+
+pub fn base16_decode_not_digits_test() {
+  assert bit_array.base16_decode("a") == Error(Nil)
+  assert bit_array.base16_decode("0g") == Error(Nil)
+  assert bit_array.base16_decode("0a0g") == Error(Nil)
+  assert bit_array.base16_decode("0g0a") == Error(Nil)
+  assert bit_array.base16_decode(" 0") == Error(Nil)
+  assert bit_array.base16_decode("é0") == Error(Nil)
 }
 
 pub fn base16_decode_lowercase_test() {

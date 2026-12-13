@@ -1,7 +1,6 @@
 import gleam/int
 import gleam/list
 import gleam/order
-import gleam/string
 
 pub fn absolute_value_positive_test() {
   assert int.absolute_value(123) == 123
@@ -115,7 +114,8 @@ pub fn base_limits_test() {
     assert int.base_parse(text <> "0", base) == Error(Nil)
     let assert Ok(text) = int.to_base_string(min_int(), base)
     assert int.base_parse(text, base) == Ok(min_int())
-    assert int.base_parse(string.drop_start(text, 1), base) == Error(Nil)
+    let assert "-" <> digits = text
+    assert int.base_parse(digits, base) == Error(Nil)
   })
 }
 

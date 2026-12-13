@@ -11,6 +11,7 @@ import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/string
+import gleam/wasm/internal/percent
 import gleam/wasm/internal/text
 
 /// Type representing the parsed components of a URI.
@@ -540,8 +541,9 @@ fn codeunit_slice(
 ///
 @external(erlang, "gleam_stdlib", "parse_query")
 @external(javascript, "../gleam_stdlib.mjs", "parse_query")
-@external(webassembly, "builtins", "uri_parse_query")
-pub fn parse_query(query: String) -> Result(List(#(String, String)), Nil)
+pub fn parse_query(query: String) -> Result(List(#(String, String)), Nil) {
+  percent.parse_query(query)
+}
 
 /// Encodes a list of key value pairs as a URI query string.
 ///
@@ -578,8 +580,9 @@ fn percent_encode_query(part: String) -> String {
 ///
 @external(erlang, "gleam_stdlib", "percent_encode")
 @external(javascript, "../gleam_stdlib.mjs", "percent_encode")
-@external(webassembly, "builtins", "uri_percent_encode")
-pub fn percent_encode(value: String) -> String
+pub fn percent_encode(value: String) -> String {
+  percent.encode(value)
+}
 
 /// Decodes a percent encoded string.
 ///
@@ -591,8 +594,9 @@ pub fn percent_encode(value: String) -> String
 ///
 @external(erlang, "gleam_stdlib", "percent_decode")
 @external(javascript, "../gleam_stdlib.mjs", "percent_decode")
-@external(webassembly, "builtins", "uri_percent_decode")
-pub fn percent_decode(value: String) -> Result(String, Nil)
+pub fn percent_decode(value: String) -> Result(String, Nil) {
+  percent.decode(value)
+}
 
 /// Splits the path section of a URI into its constituent segments.
 ///

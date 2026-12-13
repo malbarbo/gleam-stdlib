@@ -5,7 +5,7 @@
 //// units with `string = "JSString"`. A part of a string is a view of it, not a
 //// copy, unless it is small.
 
-import gleam/list
+// It imports nothing, so that any module of the library can use it.
 
 // The code points below this one are graphemes of their own, except for
 // `\r\n`.
@@ -202,7 +202,7 @@ pub fn split(string: String, pattern: String) -> List(String) {
     "" -> reversed_graphemes(string)
     _ -> split_loop(string, pattern, 0, [])
   }
-  |> list.reverse
+  |> reverse_list
 }
 
 fn split_loop(
@@ -280,6 +280,17 @@ fn from_codepoints_loop(
   }
 }
 
+pub fn reverse_list(list: List(a)) -> List(a) {
+  reverse_list_loop(list, [])
+}
+
+fn reverse_list_loop(list: List(a), reversed: List(a)) -> List(a) {
+  case list {
+    [] -> reversed
+    [first, ..rest] -> reverse_list_loop(rest, [first, ..reversed])
+  }
+}
+
 /// `string` from `start` to its end.
 pub fn drop(string: String, start: Int) -> String {
   slice(string, start, size(string) - start)
@@ -340,17 +351,17 @@ fn grapheme_break(_last: Int, _next: Int) -> Int {
 }
 
 @external(webassembly, "builtins", "_string_join")
-fn join(_strings: List(String), _separator: String) -> String {
+pub fn join(_strings: List(String), _separator: String) -> String {
   panic as "only for WebAssembly"
 }
 
 @external(webassembly, "builtins", "_unsafe_int_to_utf_codepoint")
-fn unsafe_int_to_codepoint(_codepoint: Int) -> UtfCodepoint {
+pub fn unsafe_int_to_codepoint(_codepoint: Int) -> UtfCodepoint {
   panic as "only for WebAssembly"
 }
 
 @external(webassembly, "builtins", "bit_array_to_string")
-fn bits_to_string(_bits: BitArray) -> Result(String, Nil) {
+pub fn bits_to_string(_bits: BitArray) -> Result(String, Nil) {
   panic as "only for WebAssembly"
 }
 

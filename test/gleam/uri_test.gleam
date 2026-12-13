@@ -684,6 +684,67 @@ pub fn percent_decode_consistency_test() {
   assert parsed == [#(decoded_key, decoded_value)]
 }
 
+pub fn percent_encode_characters_test() {
+  assert uri.percent_encode("") == ""
+  assert uri.percent_encode("AZaz09-._~!'()*+") == "AZaz09-._~!'()*+"
+  assert uri.percent_encode("&=/?#[]@,;:\"<>")
+    == "%26%3D%2F%3F%23%5B%5D%40%2C%3B%3A%22%3C%3E"
+  assert uri.percent_encode("aé日🎉\u{0}b") == "a%C3%A9%E6%97%A5%F0%9F%8E%89%00b"
+}
+
+// JavaScript encodes it.
+@target(webassembly)
+pub fn percent_encode_dollar_test() {
+  assert uri.percent_encode("$") == "$"
+}
+
+pub fn percent_decode_valid_test() {
+  assert uri.percent_decode("") == Ok("")
+  assert uri.percent_decode("%C3%a9") == Ok("é")
+  assert uri.percent_decode("a%C3%A9%E6%97%A5%F0%9F%8E%89%00b")
+    == Ok("aé日🎉\u{0}b")
+  assert uri.percent_decode("é%41日") == Ok("éA日")
+  assert uri.percent_decode("a+b") == Ok("a+b")
+}
+
+pub fn percent_decode_invalid_test() {
+  assert uri.percent_decode("%ZZ") == Error(Nil)
+  assert uri.percent_decode("%4G") == Error(Nil)
+  assert uri.percent_decode("%%41") == Error(Nil)
+  assert uri.percent_decode("%4%41") == Error(Nil)
+  assert uri.percent_decode("%C3") == Error(Nil)
+  assert uri.percent_decode("%FF") == Error(Nil)
+}
+
+// The other targets do not agree about an incomplete escape.
+@target(webassembly)
+pub fn percent_decode_incomplete_test() {
+  assert uri.percent_decode("%4") == Ok("%4")
+  assert uri.percent_decode("%") == Ok("%")
+  assert uri.percent_decode("%41%") == Ok("A%")
+  assert uri.percent_decode("a%é") == Error(Nil)
+}
+
+@target(webassembly)
+pub fn parse_query_segments_test() {
+  assert uri.parse_query("a=1&&b") == Ok([#("a", "1"), #("", ""), #("b", "")])
+  assert uri.parse_query("&") == Ok([#("", ""), #("", "")])
+  assert uri.parse_query("x=1=2") == Ok([#("x", "1=2")])
+  assert uri.parse_query("=") == Ok([#("", "")])
+  assert uri.parse_query("a=1;b=2") == Ok([#("a", "1;b=2")])
+  assert uri.parse_query("a%2Bb=c+d") == Ok([#("a+b", "c d")])
+  assert uri.parse_query("=1") == Ok([#("", "1")])
+  assert uri.parse_query("a==") == Ok([#("a", "=")])
+  assert uri.parse_query("&&a=1&=2&")
+    == Ok([#("", ""), #("", ""), #("a", "1"), #("", "2"), #("", "")])
+  assert uri.parse_query("a=b%26c&k%3Dv=%00")
+    == Ok([#("a", "b&c"), #("k=v", "\u{0}")])
+  assert uri.parse_query("a=%4&b%=%G") == Ok([#("a", "%4"), #("b%", "%G")])
+  assert uri.parse_query("a=%C3&b=%A9") == Error(Nil)
+  assert uri.parse_query("a=%4G") == Error(Nil)
+  assert uri.parse_query("%FF=1") == Error(Nil)
+}
+
 pub fn percent_encode_multiple_plus_test() {
   assert uri.percent_encode("+++") == "+++"
 }

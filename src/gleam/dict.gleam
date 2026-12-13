@@ -1,4 +1,5 @@
 import gleam/option.{type Option}
+import gleam/wasm/internal/text
 
 /// A dictionary of keys and values.
 ///
@@ -103,9 +104,17 @@ pub fn is_empty(dict: Dict(k, v)) -> Bool {
 /// ```
 ///
 @external(erlang, "maps", "to_list")
-@external(webassembly, "builtins", "dict_to_list")
 pub fn to_list(dict: Dict(k, v)) -> List(#(k, v)) {
   fold(dict, from: [], with: fn(acc, key, value) { [#(key, value), ..acc] })
+  |> folded
+}
+
+/// The list that a fold of a dict built from its end: on WebAssembly it goes
+/// back to the order of the fold.
+@external(erlang, "gleam_stdlib", "identity")
+@external(javascript, "../gleam_stdlib.mjs", "identity")
+fn folded(list: List(a)) -> List(a) {
+  text.reverse_list(list)
 }
 
 /// Converts a list of 2-element tuples `#(key, value)` to a dict.
@@ -114,7 +123,6 @@ pub fn to_list(dict: Dict(k, v)) -> List(#(k, v)) {
 /// that is present in the dict.
 ///
 @external(erlang, "maps", "from_list")
-@external(webassembly, "builtins", "dict_from_list")
 pub fn from_list(list: List(#(k, v))) -> Dict(k, v) {
   from_list_loop(to_transient(new()), list)
 }
@@ -143,13 +151,17 @@ fn from_list_loop(
 /// ```
 ///
 @external(javascript, "../dict.mjs", "has")
-@external(webassembly, "builtins", "dict_has_key")
 pub fn has_key(dict: Dict(k, v), key: k) -> Bool {
   do_has_key(key, dict)
 }
 
 @external(erlang, "maps", "is_key")
-fn do_has_key(key: k, dict: Dict(k, v)) -> Bool
+fn do_has_key(key: k, dict: Dict(k, v)) -> Bool {
+  case get(dict, key) {
+    Ok(_) -> True
+    Error(_) -> False
+  }
+}
 
 /// Creates a fresh dict that contains no values.
 ///
@@ -217,12 +229,13 @@ fn do_insert(key: k, value: v, dict: Dict(k, v)) -> Dict(k, v)
 
 @external(erlang, "maps", "put")
 @external(javascript, "../dict.mjs", "destructiveTransientInsert")
-@external(webassembly, "builtins", "dict_transient_insert")
 fn transient_insert(
   key: k,
   value: v,
   transient: TransientDict(k, v),
-) -> TransientDict(k, v)
+) -> TransientDict(k, v) {
+  to_transient(insert(from_transient(transient), key, value))
+}
 
 /// Updates all values in a given dict by calling a given function on each key
 /// and value.
@@ -257,9 +270,9 @@ fn do_map_values(f: fn(k, v) -> a, dict: Dict(k, v)) -> Dict(k, a)
 /// ```
 ///
 @external(erlang, "maps", "keys")
-@external(webassembly, "builtins", "dict_keys")
 pub fn keys(dict: Dict(k, v)) -> List(k) {
   fold(dict, [], fn(acc, key, _value) { [key, ..acc] })
+  |> folded
 }
 
 /// Gets a list of all values in a given dict.
@@ -275,9 +288,9 @@ pub fn keys(dict: Dict(k, v)) -> List(k) {
 /// ```
 ///
 @external(erlang, "maps", "values")
-@external(webassembly, "builtins", "dict_values")
 pub fn values(dict: Dict(k, v)) -> List(v) {
   fold(dict, [], fn(acc, _key, value) { [value, ..acc] })
+  |> folded
 }
 
 /// Creates a new dict from a given dict, minus any entries that a given function
@@ -334,7 +347,6 @@ fn do_filter(f: fn(k, v) -> Bool, dict: Dict(k, v)) -> Dict(k, v) {
 ///   == dict.from_list([#("a", 0), #("b", 1)])
 /// ```
 ///
-@external(webassembly, "builtins", "dict_take")
 pub fn take(
   from dict: Dict(k, v),
   keeping desired_keys: List(k),
@@ -376,7 +388,6 @@ fn do_take_loop(
 /// ```
 ///
 @external(erlang, "maps", "merge")
-@external(webassembly, "builtins", "dict_merge")
 pub fn merge(
   into dict: Dict(k, v),
   from new_entries: Dict(k, v),
@@ -406,8 +417,12 @@ pub fn delete(from dict: Dict(k, v), delete key: k) -> Dict(k, v) {
 
 @external(erlang, "maps", "remove")
 @external(javascript, "../dict.mjs", "destructiveTransientDelete")
-@external(webassembly, "builtins", "dict_transient_delete")
-fn transient_delete(a: k, b: TransientDict(k, v)) -> TransientDict(k, v)
+fn transient_delete(
+  key: k,
+  transient: TransientDict(k, v),
+) -> TransientDict(k, v) {
+  to_transient(delete(from_transient(transient), key))
+}
 
 /// Creates a new dict from a given dict with all the same entries except any with
 /// keys found in a given list.
@@ -429,7 +444,6 @@ fn transient_delete(a: k, b: TransientDict(k, v)) -> TransientDict(k, v)
 ///   == dict.from_list([])
 /// ```
 ///
-@external(webassembly, "builtins", "dict_drop")
 pub fn drop(
   from dict: Dict(k, v),
   drop disallowed_keys: List(k),
@@ -597,13 +611,19 @@ fn do_combine(
 
 @external(erlang, "maps", "update_with")
 @external(javascript, "../dict.mjs", "destructiveTransientUpdateWith")
-@external(webassembly, "builtins", "dict_transient_update_with")
 fn transient_update_with(
   key: k,
   fun: fn(v) -> v,
   init: v,
   transient: TransientDict(k, v),
-) -> TransientDict(k, v)
+) -> TransientDict(k, v) {
+  let dict = from_transient(transient)
+  let value = case get(dict, key) {
+    Ok(existing) -> fun(existing)
+    Error(_) -> init
+  }
+  to_transient(insert(dict, key, value))
+}
 
 @internal
 pub fn group(key: fn(v) -> k, list: List(v)) -> Dict(k, List(v)) {

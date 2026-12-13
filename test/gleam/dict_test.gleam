@@ -145,6 +145,24 @@ pub fn map_values_test() {
     == dict.from_list([#(1, 1), #(2, 3), #(3, 5)])
 }
 
+pub fn lists_have_the_same_order_test() {
+  let dict =
+    int.range(from: 0, to: 100, with: [], run: list.prepend)
+    |> list.map(fn(n) { #(int.to_string(n), n) })
+    |> dict.from_list
+  assert list.zip(dict.keys(dict), dict.values(dict)) == dict.to_list(dict)
+}
+
+@target(webassembly)
+pub fn lists_have_the_order_of_fold_test() {
+  let dict =
+    int.range(from: 0, to: 100, with: [], run: list.prepend)
+    |> list.map(fn(n) { #(int.to_string(n), n) })
+    |> dict.from_list
+  let folded = dict.fold(dict, [], fn(acc, k, v) { [#(k, v), ..acc] })
+  assert dict.to_list(dict) == list.reverse(folded)
+}
+
 pub fn keys_test() {
   assert [#("a", 0), #("b", 1), #("c", 2)]
     |> dict.from_list
@@ -902,8 +920,6 @@ fn assert_dict_matches_proplist(
   case d == dict.from_list(proplist) {
     True -> Nil
     False ->
-      panic as {
-        "Structural equality failed with seed " <> int.to_string(seed)
-      }
+      panic as { "Structural equality failed with seed " <> int.to_string(seed) }
   }
 }

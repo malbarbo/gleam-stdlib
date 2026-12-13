@@ -70,15 +70,19 @@ pub fn view(value: Dynamic) -> Value {
     nil: Nil,
     bit_array: BitArray,
     utf_codepoint: UtfCodepoint,
-    tuple: Tuple,
+    tuple: fn(items) { Tuple(items()) },
     list: fn(items) {
       case items {
         [] -> Empty
         [first, ..rest] -> Cons(first:, rest: dynamic.list(rest))
       }
     },
-    empty_dict: EmptyDict,
-    entry: Entry,
+    dict: fn(entry) {
+      case entry() {
+        Ok(#(key, value, rest)) -> Entry(key:, value:, rest:)
+        Error(_) -> EmptyDict
+      }
+    },
     record:,
     function: Function,
     external: fn(module, name) { External(Type(module, name)) },

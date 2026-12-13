@@ -39,8 +39,7 @@ pub fn classify(data: Dynamic) -> String {
     utf_codepoint: fn(_) { "Int" },
     tuple: fn(_) { "Array" },
     list: fn(_) { "List" },
-    empty_dict: "Dict",
-    entry: fn(_, _, _) { "Dict" },
+    dict: fn(_) { "Dict" },
     record: fn(module, name, _, _, _, _) {
       case module, name {
         "gleam", "Result" -> "Result"
@@ -139,8 +138,10 @@ fn cast(a: anything) -> Dynamic
 /// Opens one level of `data` on WebAssembly, calling the function for its
 /// kind. `gleam/wasm/reflect` gives the same as a type.
 ///
-/// `entry` takes a key, its value and the dict of the other entries. `record`
-/// takes the module, the type and the constructor of the value, the labels of
+/// `tuple` takes a function that makes the list of the items, and `dict` one
+/// that gives a key, its value and the dict of the other entries, or an error
+/// when the dict is empty: their time depends on the size of the value.
+/// `record` takes the module, the type and the constructor of the value, the labels of
 /// its fields (`""` for a field without one), the fields, and whether its type
 /// is opaque. `external` takes the module and the type.
 ///
@@ -155,10 +156,9 @@ pub fn view(
   nil _nil: v,
   bit_array _bit_array: fn(BitArray) -> v,
   utf_codepoint _utf_codepoint: fn(UtfCodepoint) -> v,
-  tuple _tuple: fn(List(Dynamic)) -> v,
+  tuple _tuple: fn(fn() -> List(Dynamic)) -> v,
   list _list: fn(List(Dynamic)) -> v,
-  empty_dict _empty_dict: v,
-  entry _entry: fn(Dynamic, Dynamic, Dynamic) -> v,
+  dict _dict: fn(fn() -> Result(#(Dynamic, Dynamic, Dynamic), Nil)) -> v,
   record _record: fn(String, String, String, List(String), List(Dynamic), Bool) ->
     v,
   function _function: fn(Int) -> v,

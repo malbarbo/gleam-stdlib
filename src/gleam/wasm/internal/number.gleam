@@ -30,7 +30,7 @@ fn parse_negative(
   case index < size {
     False -> Ok(number)
     True -> {
-      let digit = digit_value(text.codeunit_at(string, index))
+      let digit = text.digit_value(text.codeunit_at(string, index))
       case digit < base && number >= limit {
         False -> Error(Nil)
         True -> {
@@ -65,16 +65,6 @@ fn min_int() -> Int {
   case shift_left(1, 63) {
     0 -> shift_left(1, 31)
     min -> min
-  }
-}
-
-/// The value of a digit in base 36, or 36 when `codeunit` is not one.
-fn digit_value(codeunit: Int) -> Int {
-  case codeunit {
-    _ if codeunit >= 0x30 && codeunit <= 0x39 -> codeunit - 0x30
-    _ if codeunit >= 0x41 && codeunit <= 0x5A -> codeunit - 0x37
-    _ if codeunit >= 0x61 && codeunit <= 0x7A -> codeunit - 0x57
-    _ -> 36
   }
 }
 

@@ -280,13 +280,13 @@ fn from_codepoints_loop(
   }
 }
 
-/// The value of a digit in base 16, or 16 when `codeunit` is not one.
-pub fn hex_value(codeunit: Int) -> Int {
+/// The value of a digit in base 36, or 36 when `codeunit` is not one.
+pub fn digit_value(codeunit: Int) -> Int {
   case codeunit {
     _ if codeunit >= 0x30 && codeunit <= 0x39 -> codeunit - 0x30
-    _ if codeunit >= 0x41 && codeunit <= 0x46 -> codeunit - 0x37
-    _ if codeunit >= 0x61 && codeunit <= 0x66 -> codeunit - 0x57
-    _ -> 16
+    _ if codeunit >= 0x41 && codeunit <= 0x5A -> codeunit - 0x37
+    _ if codeunit >= 0x61 && codeunit <= 0x7A -> codeunit - 0x57
+    _ -> 36
   }
 }
 

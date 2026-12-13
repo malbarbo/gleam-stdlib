@@ -1,5 +1,6 @@
 //// The percent encoding of `gleam/uri`, for the WebAssembly target.
 
+import gleam/wasm/internal/base16
 import gleam/wasm/internal/text
 
 /// Three characters for each byte, from `%00` to `%FF`.
@@ -128,11 +129,10 @@ fn decode_escapes(
     && !is_literal(string, index)
   {
     True -> {
-      let high = text.hex_value(text.codeunit_at(string, index + 1))
-      let low = text.hex_value(text.codeunit_at(string, index + 2))
-      case high < 16 && low < 16 {
+      let byte = base16.decode_byte(string, index + 1)
+      case byte < 0x100 {
         True -> {
-          let bytes = bytes * 256 + high * 16 + low
+          let bytes = bytes * 256 + byte
           decode_escapes(string, text, index + 3, bytes, size + 8, bits)
         }
         False -> Error(Nil)

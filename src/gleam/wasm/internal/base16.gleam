@@ -71,9 +71,9 @@ fn decode_loop(
 
 /// The byte of the two digits at `index`, or at least 256 when one of them is
 /// not a digit.
-fn decode_byte(encoded: String, index: Int) -> Int {
-  let high = text.hex_value(text.codeunit_at(encoded, index))
-  let low = text.hex_value(text.codeunit_at(encoded, index + 1))
+pub fn decode_byte(encoded: String, index: Int) -> Int {
+  let high = text.digit_value(text.codeunit_at(encoded, index))
+  let low = text.digit_value(text.codeunit_at(encoded, index + 1))
   case low < 16 {
     True -> int.bitwise_or(int.bitwise_shift_left(high, 4), low)
     False -> 256

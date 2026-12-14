@@ -2,7 +2,7 @@
 //// primitives of the compiler that read a string by index.
 ////
 //// An index counts the code units of the representation: bytes, or UTF-16
-//// units with `string = "JSString"`. A part of a string is a view of it, not a
+//// units with `string = "js_string"`. A part of a string is a view of it, not a
 //// copy, unless it is small.
 
 // It imports nothing, so that any module of the library can use it.

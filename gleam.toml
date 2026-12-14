@@ -15,4 +15,4 @@ internal_modules = ["gleam/wasm/internal", "gleam/wasm/internal/*"]
 allow_read = ["./"]
 
 [webassembly]
-int = "I64"
+int = "i64"

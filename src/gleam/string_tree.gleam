@@ -182,35 +182,27 @@ fn do_reverse(tree: StringTree) -> StringTree {
 @external(javascript, "../gleam_stdlib.mjs", "graphemes")
 fn do_to_graphemes(string: String) -> List(String)
 
-@target(erlang)
 type Direction {
   All
 }
 
 /// Splits a `StringTree` on a given pattern into a list of trees.
 ///
+@external(javascript, "../gleam_stdlib.mjs", "split")
 pub fn split(tree: StringTree, on pattern: String) -> List(StringTree) {
-  do_split(tree, pattern)
-}
-
-@target(webassembly)
-fn do_split(tree: StringTree, on pattern: String) -> List(StringTree) {
-  text.split(to_string(tree), pattern)
-  |> list.map(from_string)
-}
-
-@target(erlang)
-fn do_split(tree: StringTree, on pattern: String) -> List(StringTree) {
   erl_split(tree, pattern, All)
 }
 
-@target(erlang)
+// `string:split` on Erlang takes the direction, which WebAssembly ignores.
 @external(erlang, "string", "split")
-fn erl_split(a: StringTree, b: String, c: Direction) -> List(StringTree)
-
-@target(javascript)
-@external(javascript, "../gleam_stdlib.mjs", "split")
-fn do_split(tree: StringTree, on pattern: String) -> List(StringTree)
+fn erl_split(
+  a: StringTree,
+  b: String,
+  _direction: Direction,
+) -> List(StringTree) {
+  text.split(to_string(a), b)
+  |> list.map(from_string)
+}
 
 /// Replaces all instances of a pattern with a given string substitute.
 ///

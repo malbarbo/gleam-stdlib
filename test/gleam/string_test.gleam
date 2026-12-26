@@ -2,6 +2,7 @@ import gleam/dict
 import gleam/option.{None, Some}
 import gleam/order
 import gleam/string
+import gleam/wasm/internal/text
 import gleam_stdlib_test.{Erlang, JavaScript, WebAssembly, current_target}
 
 @target(erlang)
@@ -1715,7 +1716,8 @@ pub fn code_unit_size_three_test() {
 /// The code units on WebAssembly: bytes of UTF-8, or units of UTF-16 with
 /// `string = "js_string"`, which no `@target` tells apart.
 fn wasm_units(utf8 utf8: Int, utf16 utf16: Int) -> Int {
-  case string.code_unit_size("é") {
+  // Not code_unit_size, the function under test.
+  case text.codepoint_size(0xE9) {
     2 -> utf8
     _ -> utf16
   }

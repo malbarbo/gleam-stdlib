@@ -256,7 +256,7 @@ pub fn base64_decode(encoded: String) -> Result(BitArray, Nil) {
 }
 
 fn complete_base64(encoded: String) -> String {
-  case string.byte_size(encoded) % 4 {
+  case string.code_unit_size(encoded) % 4 {
     0 -> encoded
     n -> string.append(encoded, string.repeat("=", 4 - n))
   }

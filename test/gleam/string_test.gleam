@@ -2,6 +2,7 @@ import gleam/dict
 import gleam/option.{None, Some}
 import gleam/order
 import gleam/string
+import gleam_stdlib_test.{Erlang, JavaScript, WebAssembly, current_target}
 
 @target(erlang)
 import gleam/int
@@ -75,8 +76,15 @@ pub fn split_comma_space_test() {
 }
 
 pub fn split_empty_test() {
+  assert string.split("", "") == []
+  assert string.split("e\u{301}👩‍💻", "") == ["e\u{301}", "👩‍💻"]
   assert string.split("Gleam On Beam", "")
     == ["G", "l", "e", "a", "m", " ", "O", "n", " ", "B", "e", "a", "m"]
+}
+
+pub fn split_once_empty_separator_test() {
+  assert string.split_once("abc", "") == Error(Nil)
+  assert string.split_once("", "") == Error(Nil)
 }
 
 pub fn split_once_ok_test() {
@@ -118,6 +126,18 @@ pub fn replace_all_matches_test() {
   assert string.replace("abc", "abc", "") == ""
   assert string.replace("", "a", "b") == ""
   assert string.replace("aébé", "é", "😀") == "a😀b😀"
+}
+
+pub fn replace_empty_pattern_test() {
+  assert string.replace("a💜b", "", "-") == "a💜b"
+  assert string.replace("", "", "-") == ""
+}
+
+pub fn replace_literal_dollar_test() {
+  assert string.replace("abc", "b", "$&") == "a$&c"
+  assert string.replace("abc", "b", "$$") == "a$$c"
+  assert string.replace("abc", "b", "$`") == "a$`c"
+  assert string.replace("abc", "b", "$'") == "a$'c"
 }
 
 pub fn append_test() {
@@ -538,6 +558,14 @@ pub fn drop_start_3499_test() {
   assert string.drop_start("\r]", 1) == "]"
 }
 
+// https://github.com/gleam-lang/stdlib/issues/924
+pub fn drop_start_unicode_test() {
+  assert string.drop_start("广州abcdefghijklmn", 0) == "广州abcdefghijklmn"
+  assert string.drop_start("广州abcdefghijklmn", 1) == "州abcdefghijklmn"
+  assert string.drop_start("广州abcdefghijklmn", 2) == "abcdefghijklmn"
+  assert string.drop_start("广州abcdefghijklmn", 3) == "bcdefghijklmn"
+}
+
 pub fn drop_end_basic_test() {
   assert string.drop_end("gleam", up_to: 2) == "gle"
 }
@@ -622,6 +650,10 @@ pub fn pop_grapheme_ok_test() {
 
 pub fn pop_grapheme_single_test() {
   assert string.pop_grapheme("g") == Ok(#("g", ""))
+}
+
+pub fn pop_grapheme_emoji_sequence_test() {
+  assert string.pop_grapheme("👩‍💻!") == Ok(#("👩‍💻", "!"))
 }
 
 pub fn pop_grapheme_empty_test() {
@@ -1664,41 +1696,78 @@ pub fn inspect_js_error_test() {
   assert string.inspect(js_error()) == "//js(SomeError: Oh no!)"
 }
 
-pub fn byte_size_empty_test() {
-  let assert 0 = string.byte_size("")
+pub fn code_unit_size_empty_test() {
+  assert 0 == string.code_unit_size("")
 }
 
-pub fn byte_size_one_test() {
-  let assert 1 = string.byte_size("a")
+pub fn code_unit_size_one_test() {
+  assert 1 == string.code_unit_size("a")
 }
 
-pub fn byte_size_two_test() {
-  let assert 2 = string.byte_size("ab")
+pub fn code_unit_size_two_test() {
+  assert 2 == string.code_unit_size("ab")
 }
 
-pub fn byte_size_three_test() {
-  let assert 3 = string.byte_size("abc")
+pub fn code_unit_size_three_test() {
+  assert 3 == string.code_unit_size("abc")
 }
 
-pub fn byte_size_unicode_a_test() {
-  // Unicode graphemes. These will be multiple bytes.
-  let assert 1 = string.byte_size("a")
+/// The code units on WebAssembly: bytes of UTF-8, or units of UTF-16 with
+/// `string = "js_string"`, which no `@target` tells apart.
+fn wasm_units(utf8 utf8: Int, utf16 utf16: Int) -> Int {
+  case string.code_unit_size("é") {
+    2 -> utf8
+    _ -> utf16
+  }
 }
 
-pub fn byte_size_unicode_umlaut_test() {
-  let assert 2 = string.byte_size("ä")
+pub fn code_unit_size_unicode_a_test() {
+  assert 1 == string.code_unit_size("a")
 }
 
-pub fn byte_size_unicode_emoji_test() {
-  let assert 4 = string.byte_size("👩")
+pub fn code_unit_size_unicode_zi4_test() {
+  assert string.code_unit_size("字")
+    == case current_target {
+      Erlang -> 3
+      JavaScript -> 1
+      WebAssembly -> wasm_units(utf8: 3, utf16: 1)
+    }
 }
 
-pub fn byte_size_unicode_skin_tone_test() {
-  let assert 8 = string.byte_size("👩🏾")
+pub fn code_unit_size_unicode_umlaut_test() {
+  assert string.code_unit_size("ä")
+    == case current_target {
+      Erlang -> 2
+      JavaScript -> 1
+      WebAssembly -> wasm_units(utf8: 2, utf16: 1)
+    }
 }
 
-pub fn byte_size_unicode_complex_test() {
-  let assert 15 = string.byte_size("👩🏾‍🦰")
+pub fn code_unit_size_unicode_emoji_test() {
+  assert string.code_unit_size("👩")
+    == case current_target {
+      Erlang -> 4
+      JavaScript -> 2
+      WebAssembly -> wasm_units(utf8: 4, utf16: 2)
+    }
+}
+
+pub fn code_unit_size_unicode_skin_tone_test() {
+  assert string.code_unit_size("👩🏾")
+    == case current_target {
+      Erlang -> 8
+      JavaScript -> 4
+      WebAssembly -> wasm_units(utf8: 8, utf16: 4)
+    }
+}
+
+pub fn code_unit_size_unicode_complex_test() {
+  assert string.code_unit_size("👩🏾‍🦰")
+    == case current_target {
+      Erlang -> 15
+      JavaScript -> 7
+      WebAssembly -> wasm_units(utf8: 15, utf16: 7)
+    }
 }
 
 pub fn inspect_map_test() {

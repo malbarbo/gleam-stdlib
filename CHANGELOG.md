@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.3.2 - 2026-12-12
+
+- Fixed `string.split` splitting into UTF-16 code units instead of graphemes
+  for an empty separator on JavaScript.
+- Fixed `string.split_once` returning `Ok` for an empty separator on JavaScript.
+- Fixed `string.replace` and `string_tree.replace` inserting text for an empty
+  pattern on JavaScript.
+
+## v1.3.1 - 2026-12-07
+
+- Fix a bug where `string.replace` would produce incorrect results on the
+  JavaScript target if the replacement string contained `$&`, `$$`,
+  `` $` ``, or `$'`
+- The performance of the `string.pop_grapheme` function has been improved on the
+  JavaScript target.
+
+## v1.3.0 - 2026-12-02
+
+- The `string.code_unit_size` function has been added.
+- The `string.byte_size` function has been deprecated.
+- Fixed a bug where `string.drop_start` could drop the wrong number of
+  graphemes on JavaScript if the prefix to drop had a different number of code
+  units on UTF8 and UTF16.
+
 ## v1.2.0 - 2026-11-21
 
 - The performance of the `gleam/dynamic/decode` module has been improved.

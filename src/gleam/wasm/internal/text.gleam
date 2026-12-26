@@ -190,9 +190,15 @@ pub fn split_once(
   string: String,
   pattern: String,
 ) -> Result(#(String, String), Nil) {
-  case find(string, pattern, 0) {
-    -1 -> Error(Nil)
-    end -> Ok(#(slice(string, 0, end), drop(string, end + size(pattern))))
+  // An empty pattern is found nowhere, as with `string.split_once` on the
+  // other targets.
+  case pattern {
+    "" -> Error(Nil)
+    _ ->
+      case find(string, pattern, 0) {
+        -1 -> Error(Nil)
+        end -> Ok(#(slice(string, 0, end), drop(string, end + size(pattern))))
+      }
   }
 }
 

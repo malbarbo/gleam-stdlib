@@ -5,8 +5,9 @@ const keystr =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 /**
- * Implementation of atob() according to the HTML and Infra specs, except that
- * instead of throwing INVALID_CHARACTER_ERR we return null.
+ * Implementation of atob() according to the HTML and Infra specs; it throws on
+ * invalid input, as the native atob does, and bit_array_base64_decode relies
+ * on that.
  */
 function atob(data) {
     if (arguments.length === 0) {
@@ -106,7 +107,7 @@ function atob(data) {
 function atobLookup(chr) {
     const index = keystr.indexOf(chr);
 
-    // Throw exception if character is not in the lookup string; should not be hit in tests
+    // atob has already checked every character, so chr is always in keystr here.
     return index < 0 ? undefined : index;
 }
 

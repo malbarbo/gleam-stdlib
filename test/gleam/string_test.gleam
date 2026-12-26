@@ -425,17 +425,11 @@ pub fn trim_comma_test() {
 }
 
 pub fn trim_pattern_white_space_test() {
-  let space = "\t\n\u{B}\u{C}\r \u{85}\u{2028}\u{2029}"
+  let space = "\t\n\u{B}\u{C}\r \u{85}\u{200E}\u{200F}\u{2028}\u{2029}"
   assert string.trim(space <> "a b" <> space) == "a b"
   assert string.trim_start(space <> "a b" <> space) == "a b" <> space
   assert string.trim_end(space <> "a b" <> space) == space <> "a b"
   assert string.trim(space) == ""
-}
-
-// JavaScript keeps these two.
-@target(webassembly)
-pub fn trim_directional_marks_test() {
-  assert string.trim("\u{200E}\u{200F}a\u{200E}\u{200F}") == "a"
 }
 
 pub fn starts_with_empty_test() {

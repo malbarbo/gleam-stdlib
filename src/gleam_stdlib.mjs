@@ -531,6 +531,7 @@ const b64EncodeLookup = [
 
 let b64TextDecoder;
 
+// Implementation based on https://github.com/mitschabaude/fast-base64/blob/main/js.js
 export function bit_array_base64_encode(bit_array, padding) {
   b64TextDecoder ??= new TextDecoder();
 

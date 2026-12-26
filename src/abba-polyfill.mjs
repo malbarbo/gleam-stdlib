@@ -6,7 +6,7 @@ const keystr =
 
 /**
  * Implementation of atob() according to the HTML and Infra specs; it throws on
- * invalid input, as the native atob does, and bit_array_base64_decode relies
+ * invalid input, as the native atob does, and base64_decode relies
  * on that.
  */
 function atob(data) {

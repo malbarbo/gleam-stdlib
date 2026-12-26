@@ -54,13 +54,9 @@ fn from_transient(transient: TransientDict(key, value)) -> Dict(key, value)
 /// ```
 ///
 @external(erlang, "maps", "size")
-@external(webassembly, "builtins", "dict_size")
-pub fn size(dict: Dict(k, v)) -> Int {
-  map_size(dict)
-}
-
 @external(javascript, "../dict.mjs", "size")
-fn map_size(dict: Dict(k, v)) -> Int
+@external(webassembly, "builtins", "dict_size")
+pub fn size(dict: Dict(k, v)) -> Int
 
 /// Determines whether or not the dict is empty.
 ///
@@ -166,13 +162,9 @@ fn do_has_key(key: k, dict: Dict(k, v)) -> Bool {
 /// Creates a fresh dict that contains no values.
 ///
 @external(erlang, "maps", "new")
-@external(webassembly, "builtins", "dict_new")
-pub fn new() -> Dict(k, v) {
-  make()
-}
-
 @external(javascript, "../dict.mjs", "make")
-fn make() -> Dict(k, v)
+@external(webassembly, "builtins", "dict_new")
+pub fn new() -> Dict(k, v)
 
 /// Fetches a value from a dict for a given key.
 ///
@@ -190,13 +182,9 @@ fn make() -> Dict(k, v)
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "map_get")
-@external(webassembly, "builtins", "dict_get")
-pub fn get(from: Dict(k, v), get: k) -> Result(v, Nil) {
-  map_get(from, get)
-}
-
 @external(javascript, "../dict.mjs", "get")
-fn map_get(from: Dict(k, v), get: k) -> Result(v, Nil)
+@external(webassembly, "builtins", "dict_get")
+pub fn get(from: Dict(k, v), get: k) -> Result(v, Nil)
 
 /// Inserts a value into the dict with the given key.
 ///

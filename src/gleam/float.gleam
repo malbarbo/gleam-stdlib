@@ -45,13 +45,9 @@ import gleam/order.{type Order}
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "parse_float")
-@external(webassembly, "builtins", "float_parse")
-pub fn parse(string: String) -> Result(Float, Nil) {
-  parse_float(string)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "parse_float")
-fn parse_float(string: String) -> Result(Float, Nil)
+@external(webassembly, "builtins", "float_parse")
+pub fn parse(string: String) -> Result(Float, Nil)
 
 /// Returns the string representation of the provided `Float`.
 ///
@@ -62,13 +58,9 @@ fn parse_float(string: String) -> Result(Float, Nil)
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "float_to_string")
-@external(webassembly, "builtins", "float_to_string")
-pub fn to_string(x: Float) -> String {
-  float_to_string(x)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "float_to_string")
-fn float_to_string(x: Float) -> String
+@external(webassembly, "builtins", "float_to_string")
+pub fn to_string(x: Float) -> String
 
 /// Restricts a float between two bounds.
 ///
@@ -215,13 +207,9 @@ pub fn max(a: Float, b: Float) -> Float {
 /// ```
 ///
 @external(erlang, "math", "ceil")
+@external(javascript, "../gleam_stdlib.mjs", "ceiling")
 @external(webassembly, "builtins", "float_ceiling")
-pub fn ceiling(x: Float) -> Float {
-  float_ceiling(x)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "float_ceiling")
-fn float_ceiling(x: Float) -> Float
+pub fn ceiling(x: Float) -> Float
 
 /// Rounds the value to the next lowest whole number as a `Float`.
 ///
@@ -232,13 +220,9 @@ fn float_ceiling(x: Float) -> Float
 /// ```
 ///
 @external(erlang, "math", "floor")
+@external(javascript, "../gleam_stdlib.mjs", "floor")
 @external(webassembly, "builtins", "float_floor")
-pub fn floor(x: Float) -> Float {
-  float_floor(x)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "float_floor")
-fn float_floor(x: Float) -> Float
+pub fn floor(x: Float) -> Float
 
 /// Rounds the value to the nearest whole number as an `Int`.
 ///
@@ -273,13 +257,9 @@ fn js_round(a: Float) -> Int
 /// ```
 ///
 @external(erlang, "erlang", "trunc")
+@external(javascript, "../gleam_stdlib.mjs", "truncate")
 @external(webassembly, "builtins", "float_truncate")
-pub fn truncate(x: Float) -> Int {
-  float_truncate(x)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "float_truncate")
-fn float_truncate(x: Float) -> Int
+pub fn truncate(x: Float) -> Int
 
 /// Converts the value to a given precision as a `Float`.
 /// The precision is the number of allowed decimal places.
@@ -475,13 +455,9 @@ fn product_loop(numbers: List(Float), initial: Float) -> Float {
 /// ```
 ///
 @external(erlang, "rand", "uniform")
-@external(webassembly, "builtins", "float_random")
-pub fn random() -> Float {
-  random_uniform()
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "random_uniform")
-fn random_uniform() -> Float
+@external(webassembly, "builtins", "float_random")
+pub fn random() -> Float
 
 /// Computes the modulo of a float division of inputs as a `Result`.
 ///
@@ -669,10 +645,6 @@ fn do_log(x: Float) -> Float
 /// ```
 ///
 @external(erlang, "math", "exp")
-@external(webassembly, "builtins", "float_exponential")
-pub fn exponential(x: Float) -> Float {
-  exp(x)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "exp")
-fn exp(x: Float) -> Float
+@external(webassembly, "builtins", "float_exponential")
+pub fn exponential(x: Float) -> Float

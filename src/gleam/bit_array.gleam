@@ -69,17 +69,9 @@ pub fn append(to first: BitArray, suffix second: BitArray) -> BitArray {
 /// This function runs in constant time.
 ///
 @external(erlang, "gleam_stdlib", "bit_array_slice")
+@external(javascript, "../gleam_stdlib.mjs", "bit_array_slice")
 @external(webassembly, "builtins", "bit_array_slice")
 pub fn slice(
-  from string: BitArray,
-  at position: Int,
-  take length: Int,
-) -> Result(BitArray, Nil) {
-  bit_array_slice(string, position, length)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "bit_array_slice")
-fn bit_array_slice(
   from string: BitArray,
   at position: Int,
   take length: Int,
@@ -201,13 +193,9 @@ fn erlang_is_utf8(bits: BitArray) -> Bool
 ///
 /// Returns an error if the bit array is invalid UTF-8 data.
 ///
-pub fn to_string(bits: BitArray) -> Result(String, Nil) {
-  do_to_string(bits)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "bit_array_to_string")
 @external(webassembly, "builtins", "bit_array_to_string")
-fn do_to_string(bits: BitArray) -> Result(String, Nil) {
+pub fn to_string(bits: BitArray) -> Result(String, Nil) {
   case is_utf8(bits) {
     True -> Ok(unsafe_to_string(bits))
     False -> Error(Nil)
@@ -230,13 +218,9 @@ fn unsafe_to_string(a: BitArray) -> String
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "bit_array_concat")
-@external(webassembly, "builtins", "bit_array_concat")
-pub fn concat(bit_arrays: List(BitArray)) -> BitArray {
-  bit_array_concat(bit_arrays)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "bit_array_concat")
-fn bit_array_concat(bit_arrays: List(BitArray)) -> BitArray
+@external(webassembly, "builtins", "bit_array_concat")
+pub fn concat(bit_arrays: List(BitArray)) -> BitArray
 
 /// Encodes a BitArray into a base 64 encoded string.
 ///
@@ -244,7 +228,7 @@ fn bit_array_concat(bit_arrays: List(BitArray)) -> BitArray
 /// with zero bits prior to being encoded.
 ///
 @external(erlang, "gleam_stdlib", "base64_encode")
-@external(javascript, "../gleam_stdlib.mjs", "bit_array_base64_encode")
+@external(javascript, "../gleam_stdlib.mjs", "base64_encode")
 pub fn base64_encode(input: BitArray, padding: Bool) -> String {
   base64.encode(pad_to_bytes(input), padding)
 }
@@ -263,7 +247,7 @@ fn complete_base64(encoded: String) -> String {
 }
 
 @external(erlang, "gleam_stdlib", "base64_decode")
-@external(javascript, "../gleam_stdlib.mjs", "bit_array_base64_decode")
+@external(javascript, "../gleam_stdlib.mjs", "base64_decode")
 fn decode64(a: String) -> Result(BitArray, Nil) {
   base64.decode(a)
 }
@@ -333,7 +317,7 @@ fn do_base64_url_decode(encoded: String) -> Result(BitArray, Nil) {
 /// with zero bits prior to being encoded.
 ///
 @external(erlang, "gleam_stdlib", "base16_encode")
-@external(javascript, "../gleam_stdlib.mjs", "bit_array_base16_encode")
+@external(javascript, "../gleam_stdlib.mjs", "base16_encode")
 pub fn base16_encode(input: BitArray) -> String {
   base16.encode(pad_to_bytes(input))
 }
@@ -341,7 +325,7 @@ pub fn base16_encode(input: BitArray) -> String {
 /// Decodes a base 16 encoded string into a `BitArray`.
 ///
 @external(erlang, "gleam_stdlib", "base16_decode")
-@external(javascript, "../gleam_stdlib.mjs", "bit_array_base16_decode")
+@external(javascript, "../gleam_stdlib.mjs", "base16_decode")
 pub fn base16_decode(input: String) -> Result(BitArray, Nil) {
   base16.decode(input)
 }

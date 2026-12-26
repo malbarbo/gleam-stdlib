@@ -72,7 +72,7 @@ pub fn append_tree(
 /// Runs in constant time.
 ///
 @external(erlang, "gleam_stdlib", "identity")
-@external(javascript, "../gleam_stdlib.mjs", "string_tree_concat")
+@external(javascript, "../gleam_stdlib.mjs", "concat")
 pub fn from_strings(strings: List(String)) -> StringTree {
   concat(list.map(strings, from_string))
 }
@@ -82,26 +82,18 @@ pub fn from_strings(strings: List(String)) -> StringTree {
 /// Runs in constant time.
 ///
 @external(erlang, "gleam_stdlib", "identity")
+@external(javascript, "../gleam_stdlib.mjs", "concat")
 @external(webassembly, "builtins", "string_tree_concat")
-pub fn concat(trees: List(StringTree)) -> StringTree {
-  string_tree_concat(trees)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "string_tree_concat")
-fn string_tree_concat(trees: List(StringTree)) -> StringTree
+pub fn concat(trees: List(StringTree)) -> StringTree
 
 /// Converts a string into a `StringTree`.
 ///
 /// Runs in constant time.
 ///
 @external(erlang, "gleam_stdlib", "identity")
-@external(webassembly, "builtins", "string_tree_from_string")
-pub fn from_string(string: String) -> StringTree {
-  javascript_from_string(string)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "identity")
-fn javascript_from_string(string: String) -> StringTree
+@external(webassembly, "builtins", "string_tree_from_string")
+pub fn from_string(string: String) -> StringTree
 
 /// Turns a `StringTree` into a `String`.
 ///
@@ -109,24 +101,16 @@ fn javascript_from_string(string: String) -> StringTree
 /// optimised.
 ///
 @external(erlang, "unicode", "characters_to_binary")
-@external(webassembly, "builtins", "string_tree_to_string")
-pub fn to_string(tree: StringTree) -> String {
-  javascript_to_string(tree)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "identity")
-fn javascript_to_string(tree: StringTree) -> String
+@external(webassembly, "builtins", "string_tree_to_string")
+pub fn to_string(tree: StringTree) -> String
 
 /// Returns the size of the `StringTree` in bytes.
 ///
 @external(erlang, "erlang", "iolist_size")
-@external(webassembly, "builtins", "string_tree_byte_size")
-pub fn byte_size(tree: StringTree) -> Int {
-  length(tree)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "length")
-fn length(tree: StringTree) -> Int
+@external(webassembly, "builtins", "string_tree_byte_size")
+pub fn byte_size(tree: StringTree) -> Int
 
 /// Joins the given trees into a new tree separated with the given string.
 ///
@@ -140,7 +124,7 @@ pub fn join(trees: List(StringTree), with sep: String) -> StringTree {
 /// lowercased.
 ///
 @external(erlang, "string", "lowercase")
-@external(javascript, "../gleam_stdlib.mjs", "string_lowercase")
+@external(javascript, "../gleam_stdlib.mjs", "lowercase")
 pub fn lowercase(tree: StringTree) -> StringTree {
   from_string(text.lowercase(to_string(tree)))
 }
@@ -149,7 +133,7 @@ pub fn lowercase(tree: StringTree) -> StringTree {
 /// uppercased.
 ///
 @external(erlang, "string", "uppercase")
-@external(javascript, "../gleam_stdlib.mjs", "string_uppercase")
+@external(javascript, "../gleam_stdlib.mjs", "uppercase")
 pub fn uppercase(tree: StringTree) -> StringTree {
   from_string(text.uppercase(to_string(tree)))
 }

@@ -59,13 +59,9 @@ pub fn is_empty(str: String) -> Bool {
 /// ```
 ///
 @external(erlang, "string", "length")
-@external(webassembly, "builtins", "string_length")
-pub fn length(string: String) -> Int {
-  string_length(string)
-}
-
 @external(javascript, "../gleam_stdlib.mjs", "string_length")
-fn string_length(string: String) -> Int
+@external(webassembly, "builtins", "string_length")
+pub fn length(string: String) -> Int
 
 /// Reverses a `String`.
 ///
@@ -121,13 +117,9 @@ pub fn replace(
 /// ```
 ///
 @external(erlang, "string", "lowercase")
+@external(javascript, "../gleam_stdlib.mjs", "lowercase")
 @external(webassembly, "builtins", "string_lowercase")
-pub fn lowercase(string: String) -> String {
-  string_lowercase(string)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "string_lowercase")
-fn string_lowercase(string: String) -> String
+pub fn lowercase(string: String) -> String
 
 /// Creates a new `String` with all the graphemes in the input `String` converted to
 /// uppercase.
@@ -141,13 +133,9 @@ fn string_lowercase(string: String) -> String
 /// ```
 ///
 @external(erlang, "string", "uppercase")
+@external(javascript, "../gleam_stdlib.mjs", "uppercase")
 @external(webassembly, "builtins", "string_uppercase")
-pub fn uppercase(string: String) -> String {
-  string_uppercase(string)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "string_uppercase")
-fn string_uppercase(string: String) -> String
+pub fn uppercase(string: String) -> String
 
 /// Compares two `String`s to see which is "larger" by comparing their graphemes.
 ///
@@ -353,13 +341,9 @@ pub fn contains(does haystack: String, contain needle: String) -> Bool {
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "string_starts_with")
+@external(javascript, "../gleam_stdlib.mjs", "starts_with")
 @external(webassembly, "builtins", "string_starts_with")
-pub fn starts_with(string: String, prefix: String) -> Bool {
-  string_starts_with(string, prefix)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "string_starts_with")
-fn string_starts_with(string: String, prefix: String) -> Bool
+pub fn starts_with(string: String, prefix: String) -> Bool
 
 /// Checks whether the first `String` ends with the second one.
 ///
@@ -370,13 +354,9 @@ fn string_starts_with(string: String, prefix: String) -> Bool
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "string_ends_with")
+@external(javascript, "../gleam_stdlib.mjs", "ends_with")
 @external(webassembly, "builtins", "string_ends_with")
-pub fn ends_with(string: String, suffix: String) -> Bool {
-  string_ends_with(string, suffix)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "string_ends_with")
-fn string_ends_with(string: String, suffix: String) -> Bool
+pub fn ends_with(string: String, suffix: String) -> Bool
 
 /// Creates a list of `String`s by splitting a given string on a given substring.
 ///
@@ -847,13 +827,9 @@ pub fn utf_codepoint(value: Int) -> Result(UtfCodepoint, Nil) {
 /// ```
 ///
 @external(erlang, "gleam_stdlib", "identity")
+@external(javascript, "../gleam_stdlib.mjs", "utf_codepoint_to_int")
 @external(webassembly, "builtins", "utf_codepoint_to_int")
-pub fn utf_codepoint_to_int(cp: UtfCodepoint) -> Int {
-  string_utf_codepoint_to_int(cp)
-}
-
-@external(javascript, "../gleam_stdlib.mjs", "string_utf_codepoint_to_int")
-fn string_utf_codepoint_to_int(cp: UtfCodepoint) -> Int
+pub fn utf_codepoint_to_int(cp: UtfCodepoint) -> Int
 
 /// Converts a `String` into `Option(String)` where an empty `String` becomes
 /// `None`.

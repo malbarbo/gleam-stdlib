@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## v1.1.0 - 2026-11-17
 
 - Fixed a bug where `string.inspect` on the JavaScript target would incorrectly
   print numbers like `1.0e300`.
-- Fixed a bug where `stting.inspect` on the JavaScript target would incorrectly
+- Fixed a bug where `string.inspect` on the JavaScript target would incorrectly
   print NaN and Infinity.
 - The performance of the `to_string` function from the `float` module has been
   improved on the Erlang target.
@@ -13,6 +13,15 @@
 - Fixed a bug where `string.trim`, `string.trim_start` and `string.trim_end` on
   the JavaScript target would not remove the left-to-right mark (U+200E) and
   the right-to-left mark (U+200F).
+- Fixed a bug where `uri.parse` on the JavaScript target would parse the start
+  of a relative reference as a scheme.
+- Fixed a bug where `uri.merge` would drop the trailing `/` from the resolved
+  path.
+- Fixed a bug where `uri.merge` would incorrectly merge a relative URI
+  containing a scheme with the base. The behaviour now follows RFC 3986
+  and treats the relative URI as absolute.
+- The performance of `bit_array.is_utf8`, `bit_array.to_string`, and
+  `decode.string` have been improved on the Erlang target.
 
 ## v1.0.5 - 2026-08-06
 

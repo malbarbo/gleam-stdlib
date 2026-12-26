@@ -98,30 +98,19 @@ fn parse_scheme_loop(
     // `/` is not allowed to appear in a scheme so we know it's over and we can
     // start parsing the authority with slashes.
     "/" <> _ if size == 0 -> parse_authority_with_slashes(uri_string, pieces)
-    "/" <> _ -> {
-      let scheme = codeunit_slice(original, at_index: 0, length: size)
-      let pieces = Uri(..pieces, scheme: Some(string.lowercase(scheme)))
-      parse_authority_with_slashes(uri_string, pieces)
-    }
 
     // `?` is not allowed to appear in a scheme, in an authority, or in a path;
     // so if we see it we know it marks the beginning of the query part.
     "?" <> rest if size == 0 -> parse_query_with_question_mark(rest, pieces)
-    "?" <> rest -> {
-      let scheme = codeunit_slice(original, at_index: 0, length: size)
-      let pieces = Uri(..pieces, scheme: Some(string.lowercase(scheme)))
-      parse_query_with_question_mark(rest, pieces)
-    }
 
     // `#` is not allowed to appear in a scheme, in an authority, in a path or
     // in a query; so if we see it we know it marks the beginning of the final
     // fragment.
     "#" <> rest if size == 0 -> parse_fragment(rest, pieces)
-    "#" <> rest -> {
-      let scheme = codeunit_slice(original, at_index: 0, length: size)
-      let pieces = Uri(..pieces, scheme: Some(string.lowercase(scheme)))
-      parse_fragment(rest, pieces)
-    }
+
+    // Having already munched some characters, meeting one of these here means
+    // there is no scheme after all, so it's the beginning of the path.
+    "/" <> _ | "?" <> _ | "#" <> _ if size != 0 -> parse_path(original, pieces)
 
     // A colon marks the end of a uri scheme, but if it is not preceded by any
     // character then it's not a valid URI.
@@ -610,11 +599,18 @@ pub fn percent_decode(value: String) -> Result(String, Nil) {
 /// ```
 ///
 pub fn path_segments(path: String) -> List(String) {
-  remove_dot_segments(string.split(path, "/"))
+  path
+  |> string.split("/")
+  |> remove_dot_segments
+  |> list.filter(fn(segment) { segment != "" })
 }
 
 fn remove_dot_segments(input: List(String)) -> List(String) {
-  remove_dot_segments_loop(input, [])
+  case input {
+    // Splitting the empty path gives `[""]`, which must not resolve to "/".
+    [""] -> []
+    _ -> remove_dot_segments_loop(input, [])
+  }
 }
 
 fn remove_dot_segments_loop(
@@ -630,6 +626,12 @@ fn remove_dot_segments_loop(
         "..", [] -> []
         "..", [_, ..accumulator] -> accumulator
         segment, accumulator -> [segment, ..accumulator]
+      }
+      // A path ending in an empty, "." or ".." segment resolves to one ending
+      // in a separator. https://www.rfc-editor.org/rfc/rfc3986#section-5.2.4
+      let accumulator = case rest, segment {
+        [], "" | [], "." | [], ".." -> ["", ..accumulator]
+        _, _ -> accumulator
       }
       remove_dot_segments_loop(rest, accumulator)
     }
@@ -734,19 +736,19 @@ pub fn merge(base: Uri, relative: Uri) -> Result(Uri, Nil) {
   case base {
     Uri(scheme: Some(_), host: Some(_), ..) ->
       case relative {
+        // If relative has a scheme it's not merged with base
+        Uri(scheme: Some(_), ..) -> {
+          let resolved = Uri(..relative, path: normalise_path(relative.path))
+          Ok(resolved)
+        }
         Uri(host: Some(_), ..) -> {
-          let path =
-            relative.path
-            |> string.split("/")
-            |> remove_dot_segments()
-            |> join_segments()
           let resolved =
             Uri(
               option.or(relative.scheme, base.scheme),
               None,
               relative.host,
               option.or(relative.port, base.port),
-              path,
+              normalise_path(relative.path),
               relative.query,
               relative.fragment,
             )
@@ -785,6 +787,14 @@ pub fn merge(base: Uri, relative: Uri) -> Result(Uri, Nil) {
         }
       }
     _ -> Error(Nil)
+  }
+}
+
+fn normalise_path(path: String) -> String {
+  let segments = path |> string.split("/") |> remove_dot_segments
+  case path {
+    "/" <> _ -> join_segments(segments)
+    _ -> string.join(segments, "/")
   }
 }
 

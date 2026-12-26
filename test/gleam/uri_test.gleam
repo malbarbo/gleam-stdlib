@@ -227,6 +227,45 @@ pub fn parse_ldap_2_scheme_test() {
     ))
 }
 
+pub fn parse_relative_path_test() {
+  assert uri.parse("foo/bar")
+    == Ok(uri.Uri(
+      scheme: None,
+      host: None,
+      userinfo: None,
+      path: "foo/bar",
+      query: None,
+      fragment: None,
+      port: None,
+    ))
+}
+
+pub fn parse_relative_path_with_query_test() {
+  assert uri.parse("foo?bar")
+    == Ok(uri.Uri(
+      scheme: None,
+      host: None,
+      userinfo: None,
+      path: "foo",
+      query: Some("bar"),
+      fragment: None,
+      port: None,
+    ))
+}
+
+pub fn parse_relative_path_with_fragment_test() {
+  assert uri.parse("foo#bar")
+    == Ok(uri.Uri(
+      scheme: None,
+      host: None,
+      userinfo: None,
+      path: "foo",
+      query: None,
+      fragment: Some("bar"),
+      port: None,
+    ))
+}
+
 fn assert_parse(s) {
   let assert Ok(u) = uri.parse(s)
   u
@@ -925,4 +964,58 @@ pub fn merge15_test() {
   let assert Ok(a) = uri.parse("http://example.com/weebl/bob?query")
   let assert Ok(b) = uri.parse("")
   assert uri.merge(a, b) == uri.parse("http://example.com/weebl/bob?query")
+}
+
+pub fn merge16_test() {
+  let assert Ok(a) = uri.parse("http://example.com/weebl/")
+  let assert Ok(b) = uri.parse("foo/")
+  assert uri.merge(a, b) == uri.parse("http://example.com/weebl/foo/")
+}
+
+pub fn merge17_test() {
+  let assert Ok(a) = uri.parse("http://example.com/weebl/bob")
+  let assert Ok(b) = uri.parse(".")
+  assert uri.merge(a, b) == uri.parse("http://example.com/weebl/")
+}
+
+pub fn merge18_test() {
+  let assert Ok(a) = uri.parse("http://example.com/weebl/bob")
+  let assert Ok(b) = uri.parse("..")
+  assert uri.merge(a, b) == uri.parse("http://example.com/")
+}
+
+pub fn merge19_test() {
+  let assert Ok(a) = uri.parse("http://example.com/weebl/bob")
+  let assert Ok(b) = uri.parse("baz/.")
+  assert uri.merge(a, b) == uri.parse("http://example.com/weebl/baz/")
+}
+
+pub fn merge20_test() {
+  let assert Ok(a) = uri.parse("http://example.com/weebl/bob")
+  let assert Ok(b) = uri.parse("baz/..")
+  assert uri.merge(a, b) == uri.parse("http://example.com/weebl/")
+}
+
+pub fn merge21_test() {
+  let assert Ok(a) = uri.parse("http://google.com/weebl")
+  let assert Ok(b) = uri.parse("//example.com")
+  assert uri.merge(a, b) == uri.parse("http://example.com")
+}
+
+pub fn merge_relative_with_scheme_test() {
+  let assert Ok(a) = uri.parse("http://example.com")
+  let assert Ok(b) = uri.parse("mailto:foo@bar.com")
+  assert uri.merge(a, b) == uri.parse("mailto:foo@bar.com")
+}
+
+pub fn merge_relative_with_scheme_removes_dot_segments_test() {
+  let assert Ok(a) = uri.parse("http://example.com")
+  let assert Ok(b) = uri.parse("urn:a/./b/../c")
+  assert uri.merge(a, b) == uri.parse("urn:a/c")
+}
+
+pub fn merge_relative_with_scheme_and_rooted_path_test() {
+  let assert Ok(a) = uri.parse("http://example.com")
+  let assert Ok(b) = uri.parse("urn:/a/./b/../c")
+  assert uri.merge(a, b) == uri.parse("urn:/a/c")
 }

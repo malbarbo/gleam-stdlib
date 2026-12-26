@@ -86,22 +86,22 @@ fn bit_array_slice(
 ) -> Result(BitArray, Nil)
 
 /// Tests to see whether a bit array is valid UTF-8.
-///
 pub fn is_utf8(bits: BitArray) -> Bool {
-  is_utf8_loop(bits)
+  is_utf8_implementation(bits)
 }
 
 @target(erlang)
-fn is_utf8_loop(bits: BitArray) -> Bool {
+fn is_utf8_implementation(bits: BitArray) -> Bool {
   case bits {
-    <<>> -> True
-    <<_:utf8, rest:bytes>> -> is_utf8_loop(rest)
+    // Try to consume a BOM mark before trying to consume ascii characters.
+    <<0xEF, 0xBB, 0xBF, rest:bytes>> -> is_utf8_fast_ascii_loop(rest)
+    <<rest:bytes>> -> is_utf8_fast_ascii_loop(rest)
     _ -> False
   }
 }
 
 @target(webassembly)
-fn is_utf8_loop(bits: BitArray) -> Bool {
+fn is_utf8_implementation(bits: BitArray) -> Bool {
   case to_string(bits) {
     Ok(_) -> True
     Error(_) -> False
@@ -109,12 +109,93 @@ fn is_utf8_loop(bits: BitArray) -> Bool {
 }
 
 @target(javascript)
-fn is_utf8_loop(bits: BitArray) -> Bool {
+fn is_utf8_implementation(bits: BitArray) {
   case to_string(bits) {
     Ok(_) -> True
     Error(_) -> False
   }
 }
+
+// @target to avoid a warning on the JS target.
+@target(erlang)
+fn is_utf8_fast_ascii_loop(bits: BitArray) -> Bool {
+  case bits {
+    // Here, we consume bytes in 4 56-bit slices, the biggest number that fits
+    // into an Erlang 60-bit small integer. This allows us to test 28 bytes
+    // at once, considerably speeding up this loop comparing to checking each
+    // byte one-by-one.
+    <<a:size(56), b:size(56), c:size(56), d:size(56), rest:bits>> ->
+      // The 0x80..80 pattern represents 0b10000000 repeated, or 128 in decimal.
+      // Since all ASCII characters only use the lower 7 bits of a byte, this
+      // allows us to check all 7 characters at once to determine if all of
+      // them are ASCII characters.
+      // If they are, we continue in this fast loop; if one of those characters
+      // has its high bit set, that means it's a non-ascii character and we fall
+      // back to the slower codepoint-based loop.
+      case
+        int.bitwise_and(a, 0x80808080808080) == 0
+        && int.bitwise_and(b, 0x80808080808080) == 0
+        && int.bitwise_and(c, 0x80808080808080) == 0
+        && int.bitwise_and(d, 0x80808080808080) == 0
+      {
+        True -> is_utf8_fast_ascii_loop(rest)
+        False -> is_utf8_codepoints(bits)
+      }
+    // The same thing but for 7 byte chunks instead of 28 byte chunks.
+    <<word:size(56), rest:bits>> ->
+      case int.bitwise_and(word, 0x80808080808080) {
+        0 -> is_utf8_fast_ascii_loop(rest)
+        _ -> is_utf8_codepoints(bits)
+      }
+    // These branches handle the end of the string.
+    <<word:size(48)>> ->
+      int.bitwise_and(word, 0x808080808080) == 0 || is_utf8_codepoints(bits)
+    <<word:size(40)>> ->
+      int.bitwise_and(word, 0x8080808080) == 0 || is_utf8_codepoints(bits)
+    <<word:size(32)>> ->
+      int.bitwise_and(word, 0x80808080) == 0 || is_utf8_codepoints(bits)
+    <<word:size(24)>> ->
+      int.bitwise_and(word, 0x808080) == 0 || is_utf8_codepoints(bits)
+    <<word:size(16)>> ->
+      int.bitwise_and(word, 0x8080) == 0 || is_utf8_codepoints(bits)
+    <<byte>> -> int.bitwise_and(byte, 0x80) == 0
+    <<>> -> True
+
+    // This branch is unreachable. However, the compiler does not know this, so
+    // we fall back to the more generic loop to make sure we handled all cases.
+    _ -> is_utf8_codepoints(bits)
+  }
+}
+
+// Target to avoid a warning on the JS target.
+@target(erlang)
+fn is_utf8_codepoints(bits: BitArray) -> Bool {
+  case bits {
+    <<>> -> True
+
+    // The input contains non-ASCII bytes. If we match a codepoint and
+    // have at least 4KiB of text left, we call the natively implemented
+    // function to check this entire chunk at once.
+    // We have to look-ahead for one codepoint though, since we don't know where
+    // the next codepoint boundary is in the utf8 binary data. We try up to 4
+    // times, as longer UTF8 encodings are always invalid.
+    <<_:utf8, chunk:bytes-size(4096), _:utf8, rest:bits>>
+    | <<_:utf8, chunk:bytes-size(4095), _:utf8, rest:bits>>
+    | <<_:utf8, chunk:bytes-size(4094), _:utf8, rest:bits>>
+    | <<_:utf8, chunk:bytes-size(4093), _:utf8, rest:bits>> ->
+      erlang_is_utf8(chunk) && is_utf8_fast_ascii_loop(rest)
+
+    <<byte, rest:bits>> if byte < 0x80 -> is_utf8_codepoints(rest)
+    <<_:utf8, rest:bits>> -> erlang_is_utf8(rest)
+
+    _ -> False
+  }
+}
+
+// Target to avoid a warning on the JS target.
+@target(erlang)
+@external(erlang, "gleam_stdlib", "is_utf8")
+fn erlang_is_utf8(bits: BitArray) -> Bool
 
 /// Converts a bit array to a string.
 ///

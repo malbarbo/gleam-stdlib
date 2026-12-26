@@ -744,6 +744,7 @@ pub fn pop_grapheme(string: String) -> Result(#(String, String), Nil) {
 /// assert string.to_graphemes("abc") == ["a", "b", "c"]
 /// ```
 ///
+@external(javascript, "../gleam_stdlib.mjs", "graphemes")
 pub fn to_graphemes(string: String) -> List(String) {
   string
   |> to_graphemes_loop([])

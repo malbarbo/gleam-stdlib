@@ -496,6 +496,7 @@ fn bit_array_to_int_and_size(a: BitArray) -> #(Int, Int)
 /// assert bit_array.starts_with(<<1, 2, 3, 4>>, <<1, 2>>)
 /// ```
 ///
+@external(javascript, "../gleam_stdlib.mjs", "bit_array_starts_with")
 pub fn starts_with(bits: BitArray, prefix: BitArray) -> Bool {
   let prefix_size = bit_size(prefix)
 

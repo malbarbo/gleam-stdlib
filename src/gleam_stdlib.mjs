@@ -863,9 +863,7 @@ class Inspector {
       list_out += this.inspect(element);
 
       if (char_out) {
-        const isInt =
-          typeof element === "bigint" || Number.isInteger(element);
-        if (isInt && element >= 32 && element <= 126) {
+        if (is_int(element) && element >= 32 && element <= 126) {
           char_out += String.fromCharCode(Number(element));
         } else {
           char_out = null;

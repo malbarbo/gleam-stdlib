@@ -1513,6 +1513,18 @@ pub fn target_inspect_float_list_test() {
   assert string.inspect([1.0]) == "[1.0]"
 }
 
+// Whole floats in the range of printable characters are not a charlist. Plain
+// JavaScript cannot tell them from ints, but the BigInt mode of sgleam can.
+@target(erlang)
+pub fn target_inspect_float_charlist_test() {
+  assert string.inspect([104.0, 105.0]) == "[104.0, 105.0]"
+}
+
+@target(webassembly)
+pub fn target_inspect_float_charlist_test() {
+  assert string.inspect([104.0, 105.0]) == "[104.0, 105.0]"
+}
+
 @target(erlang)
 pub fn target_inspect_float_tuple_test() {
   assert string.inspect(#(1.0)) == "#(1.0)"

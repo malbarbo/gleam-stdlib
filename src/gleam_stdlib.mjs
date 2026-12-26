@@ -1028,7 +1028,7 @@ export function list_to_array(list) {
 
 export function key_to_string(key) {
   if (typeof key === "string") return key;
-  if (USE_BIGINT ? typeof key === "bigint" : Number.isInteger(key)) return "" + key;
+  if (is_int(key)) return "" + key;
   if (typeof key === "number") return float_to_string(key);
   return "<" + classify(key) + ">";
 }
@@ -1044,7 +1044,7 @@ export function lookup_field(data, key) {
     return data.has(key) ? Lookup$Found(data.get(key)) : Lookup$Missing();
   }
 
-  const key_is_int = typeof key === "bigint" || Number.isInteger(key);
+  const key_is_int = is_int(key);
 
   // Only elements 0-7 of lists can be indexed, negative indices are not allowed
   if (key_is_int && key >= 0 && key < 8 && isList(data)) {

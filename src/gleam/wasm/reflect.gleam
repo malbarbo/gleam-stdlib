@@ -94,12 +94,8 @@ pub fn view(value: Dynamic) -> Value {
 /// for the values it does not show in its own way, as `string.inspect` would
 /// call it again.
 ///
-pub fn inspect(value: Dynamic) -> String {
-  dynamic_inspect(value)
-}
-
 @external(webassembly, "builtins", "dynamic_inspect")
-fn dynamic_inspect(_data: Dynamic) -> String {
+pub fn inspect(_value: Dynamic) -> String {
   panic as "only on the WebAssembly target"
 }
 

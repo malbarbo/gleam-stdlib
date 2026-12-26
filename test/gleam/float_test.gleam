@@ -312,6 +312,13 @@ pub fn to_precision_large_test() {
     == 1_234_568.0e19
 }
 
+pub fn to_precision_negative_to_zero_test() {
+  assert float.to_precision(-0.001, 2) == 0.0
+  assert float.to_string(float.to_precision(-0.001, 2)) == "0.0"
+  assert float.to_string(float.to_precision(-0.0, 2)) == "0.0"
+  assert float.to_string(float.to_precision(-4.0, -1)) == "0.0"
+}
+
 pub fn min_equal_test() {
   assert float.min(0.0, 0.0) == 0.0
 }

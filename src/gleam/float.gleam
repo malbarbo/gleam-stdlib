@@ -313,12 +313,14 @@ pub fn to_precision(x: Float, precision: Int) -> Float {
 // scaled float may not fit in one of a fixed size.
 fn round_to_float(x: Float) -> Float {
   case x <. 0.0 {
-    True -> negate(round_to_float(negate(x)))
+    True -> 0.0 -. round_to_float(0.0 -. x)
     False -> {
       let whole = floor(x)
       case x -. whole >=. 0.5 {
         True -> whole +. 1.0
-        False -> whole
+        // The `Int` of `round` has no sign, so `+. 0.0` turns the -0.0 of
+        // `floor` into 0.0.
+        False -> whole +. 0.0
       }
     }
   }

@@ -137,6 +137,20 @@ pub fn base_parse_digits_test() {
   assert int.to_base_string(0, 2) == Ok("0")
 }
 
+// Above 2^53, where a JavaScript Number is no longer exact, so only the
+// targets with exact ints and the BigInt mode of sgleam can pass it.
+@target(erlang)
+pub fn base_parse_above_2_53_test() {
+  assert int.base_parse("20000000000001", 16) == Ok(9_007_199_254_740_993)
+  assert int.base_parse("-20000000000001", 16) == Ok(-9_007_199_254_740_993)
+}
+
+@target(webassembly)
+pub fn base_parse_above_2_53_test() {
+  assert int.base_parse("20000000000001", 16) == Ok(9_007_199_254_740_993)
+  assert int.base_parse("-20000000000001", 16) == Ok(-9_007_199_254_740_993)
+}
+
 pub fn base_parse_hex_test() {
   assert int.base_parse("100", 16) == Ok(256)
 }

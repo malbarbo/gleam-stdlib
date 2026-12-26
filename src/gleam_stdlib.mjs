@@ -126,7 +126,15 @@ export function int_from_base_string(string, base) {
     return Result$Error(Nil);
   }
 
-  return Result$Ok(toInt(result));
+  if (!USE_BIGINT) return Result$Ok(result);
+  // parseInt gives a Number, which is not exact above 2^53.
+  const negative = string.startsWith("-");
+  const b = BigInt(base);
+  let value = 0n;
+  for (const c of string.slice(negative ? 1 : 0)) {
+    value = value * b + BigInt(parseInt(c, 36));
+  }
+  return Result$Ok(negative ? -value : value);
 }
 
 export function string_replace(string, target, substitute) {

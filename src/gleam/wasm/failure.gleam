@@ -24,6 +24,7 @@
 import gleam/dynamic.{type Dynamic}
 import gleam/list
 import gleam/option.{type Option, None}
+import gleam/result
 
 /// A failure, at the expression that raised it. `file` is the path of the
 /// module from the root of its package, like `src/app.gleam`. `function` is
@@ -108,10 +109,7 @@ pub fn default_message(kind: Kind) -> String {
 /// one.
 ///
 pub fn catch(run: fn() -> a) -> Result(a, Failure) {
-  case do_catch(run) {
-    Ok(value) -> Ok(value)
-    Error(raised) -> Error(failure_of(raised))
-  }
+  result.map_error(do_catch(run), failure_of)
 }
 
 /// Like `catch`, and a stack overflow in `run` is a `StackOverflow` failure

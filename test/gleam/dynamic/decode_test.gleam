@@ -1142,3 +1142,9 @@ pub fn recursive_test() {
     )
   assert value == expected
 }
+
+pub fn at_index_of_a_value_that_cannot_be_indexed_test() {
+  let assert Error(errors) =
+    decode.run(dynamic.int(1), decode.at([0], decode.int))
+  assert errors == [DecodeError("Indexable", "Int", [])]
+}

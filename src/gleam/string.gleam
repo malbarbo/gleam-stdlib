@@ -645,11 +645,15 @@ pub fn trim(string: String) -> String {
   string |> trim_start |> trim_end
 }
 
-@target(erlang)
+// `string:trim` on Erlang takes the direction; WebAssembly uses this body.
 @external(erlang, "string", "trim")
-fn erl_trim(a: String, b: Direction) -> String
+fn erl_trim(string: String, direction: Direction) -> String {
+  case direction {
+    Leading -> text.trim_start(string)
+    Trailing -> text.trim_end(string)
+  }
+}
 
-@target(erlang)
 type Direction {
   Leading
   Trailing
@@ -663,23 +667,10 @@ type Direction {
 /// assert string.trim_start("  hats  \n") == "hats  \n"
 /// ```
 ///
+@external(javascript, "../gleam_stdlib.mjs", "trim_start")
 pub fn trim_start(string: String) -> String {
-  do_trim_start(string)
-}
-
-@target(webassembly)
-fn do_trim_start(string: String) -> String {
-  text.trim_start(string)
-}
-
-@target(erlang)
-fn do_trim_start(string: String) -> String {
   erl_trim(string, Leading)
 }
-
-@target(javascript)
-@external(javascript, "../gleam_stdlib.mjs", "string_trim_start")
-fn do_trim_start(string: String) -> String
 
 /// Removes whitespace at the end of a `String`.
 ///
@@ -689,23 +680,10 @@ fn do_trim_start(string: String) -> String
 /// assert string.trim_end("  hats  \n") == "  hats"
 /// ```
 ///
+@external(javascript, "../gleam_stdlib.mjs", "trim_end")
 pub fn trim_end(string: String) -> String {
-  do_trim_end(string)
-}
-
-@target(webassembly)
-fn do_trim_end(string: String) -> String {
-  text.trim_end(string)
-}
-
-@target(erlang)
-fn do_trim_end(string: String) -> String {
   erl_trim(string, Trailing)
 }
-
-@target(javascript)
-@external(javascript, "../gleam_stdlib.mjs", "string_trim_end")
-fn do_trim_end(string: String) -> String
 
 /// Splits a non-empty `String` into its first element (head) and rest (tail).
 /// This lets you pattern match on `String`s exactly as you would with lists.

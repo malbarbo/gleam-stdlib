@@ -308,11 +308,11 @@ const trim_start_regex = /* @__PURE__ */ new RegExp(
 );
 const trim_end_regex = /* @__PURE__ */ new RegExp(`[${unicode_whitespaces}]*$`);
 
-export function string_trim_start(string) {
+export function trim_start(string) {
   return string.replace(trim_start_regex, "");
 }
 
-export function string_trim_end(string) {
+export function trim_end(string) {
   return string.replace(trim_end_regex, "");
 }
 

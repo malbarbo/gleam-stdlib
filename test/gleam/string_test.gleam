@@ -1519,6 +1519,19 @@ pub fn target_inspect_float_charlist_test() {
   assert string.inspect([104.0, 105.0]) == "[104.0, 105.0]"
 }
 
+// The JavaScript target stores these labels as properties with a `$` at the
+// end.
+@target(javascript)
+type EscapedLabels {
+  EscapedLabels(constructor: Int, then: Int, prototype: Int)
+}
+
+@target(javascript)
+pub fn target_inspect_escaped_labels_test() {
+  assert string.inspect(EscapedLabels(1, 2, 3))
+    == "EscapedLabels(constructor: 1, then: 2, prototype: 3)"
+}
+
 @target(erlang)
 pub fn target_inspect_float_tuple_test() {
   assert string.inspect(#(1.0)) == "#(1.0)"

@@ -10,10 +10,6 @@ const short_size = 12
 /// The bits of the largest `Int` of any size.
 const max_bits = 4_194_240
 
-/// Fewer digits than the ones of any number of more than `max_bits`, in any base
-/// up to 36.
-const safe_size = 800_000
-
 /// Digits after an optional `+` or `-`. An error when the number does not fit
 /// in an `Int`.
 pub fn parse(string: String, base: Int) -> Result(Int, Nil) {
@@ -40,11 +36,8 @@ fn parse_from(
     True -> {
       let opposite = case is_short {
         True -> parse_short(string, index, size, base, 0)
-        False if size - index <= safe_size -> {
-          let group = group(base, base, 1)
-          parse_groups(string, index, size, base, group, NoLimit, 0)
-        }
-        False -> parse_long(string, skip_zeros(string, index, size), size, base)
+        False ->
+          parse_any_size(string, skip_zeros(string, index, size), size, base)
       }
       case opposite {
         Ok(number) if !negative -> Ok(-number)
@@ -94,36 +87,42 @@ type Group {
 }
 
 /// The largest group whose power fits in 63 bits.
-fn group(base: Int, power: Int, count: Int) -> Group {
-  case power <= { shift_left(1, 62) - 1 } / base {
-    True -> group(base, power * base, count + 1)
+fn group(base: Int) -> Group {
+  largest_group(base, { shift_left(1, 62) - 1 } / base, base, 1)
+}
+
+fn largest_group(base: Int, limit: Int, power: Int, count: Int) -> Group {
+  case power <= limit {
+    True -> largest_group(base, limit, power * base, count + 1)
     False -> Group(count:, power:)
   }
 }
 
-/// The largest number that can be multiplied by the power of a group, and the
-/// most that can be added to the product of that one.
+/// The smallest number that can be multiplied by the power of a group, and the
+/// smallest that can be added to the product of that one.
 type Limit {
   NoLimit
   Limit(number: Int, digits: Int)
 }
 
-/// `parse_groups` of digits that may have more than `max_bits`, the first of
-/// which is not 0.
-fn parse_long(
+/// `parse_short` of any number of digits, the first of which is not 0.
+fn parse_any_size(
   string: String,
   index: Int,
   size: Int,
   base: Int,
 ) -> Result(Int, Nil) {
-  case { size - index - 1 } * digit_bits(base) >= max_bits {
+  let count = size - index
+  let bits = digit_bits(base)
+  let group = group(base)
+  case count * { bits + 1 } <= max_bits, { count - 1 } * bits >= max_bits {
+    True, _ -> parse_groups(string, index, size, base, group, NoLimit, 0)
     // Without the time that so many digits take.
-    True -> Error(Nil)
-    False -> {
-      let group = group(base, base, 1)
+    False, True -> Error(Nil)
+    False, False -> {
       let half = shift_left(1, max_bits - 1)
-      let max = half - 1 + half
-      let limit = Limit(max / group.power, max % group.power)
+      let min = 1 - half - half
+      let limit = Limit(min / group.power, min % group.power)
       parse_groups(string, index, size, base, group, limit, 0)
     }
   }
@@ -144,7 +143,7 @@ fn digit_bits(base: Int) -> Int {
   }
 }
 
-/// `parse_short` of any number of digits. The first group is the one that
+/// Adds the digits to the ones of `number`. The first group is the one that
 /// may have fewer digits.
 fn parse_groups(
   string: String,
@@ -179,7 +178,7 @@ fn fits(number: Int, digits: Int, limit: Limit) -> Bool {
   case limit {
     NoLimit -> True
     Limit(number: least, digits: rest) ->
-      number > -least || { number == -least && digits >= -rest }
+      number > least || { number == least && digits >= rest }
   }
 }
 
@@ -239,7 +238,7 @@ pub fn to_base_string(number: Int, base: Int) -> String {
 fn all_digits(number: Int, base: Int) -> List(UtfCodepoint) {
   // The shift is 0 with an `Int` of 32 bits.
   case number < -shift_left(1, 62) && has_any_size() {
-    True -> groups(number, base, group(base, base, 1), [])
+    True -> groups(number, base, group(base), [])
     False -> digits(number, base, [])
   }
 }

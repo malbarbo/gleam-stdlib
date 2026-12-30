@@ -164,6 +164,18 @@ pub fn parse_any_size_test() {
   assert int.parse("1234567890-12345678901234567890") == Error(Nil)
 }
 
+// The largest number has 4194240 bits.
+pub fn parse_too_large_test() {
+  use <- when_any_size
+  let zeros = string.repeat("0", 4_194_240)
+  assert int.base_parse("1" <> zeros, 2) == Error(Nil)
+  assert int.base_parse("-1" <> zeros, 2) == Error(Nil)
+  assert int.base_parse("1" <> string.repeat("0", 1_048_560), 16) == Error(Nil)
+  assert int.parse("1" <> zeros) == Error(Nil)
+  assert int.parse(zeros <> "12") == Ok(12)
+  assert int.parse(zeros) == Ok(0)
+}
+
 // Erlang/OTP 27 takes two signs before many digits.
 @target(webassembly)
 pub fn parse_two_signs_any_size_test() {

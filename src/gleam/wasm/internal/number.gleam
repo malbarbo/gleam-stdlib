@@ -7,6 +7,13 @@ import gleam/wasm/internal/text
 /// bits.
 const short_size = 12
 
+/// The bits of the largest `Int` of any size.
+const max_bits = 4_194_240
+
+/// Fewer digits than the ones of any number of more than `max_bits`, in any base
+/// up to 36.
+const safe_size = 800_000
+
 /// Digits after an optional `+` or `-`. An error when the number does not fit
 /// in an `Int`.
 pub fn parse(string: String, base: Int) -> Result(Int, Nil) {
@@ -33,8 +40,11 @@ fn parse_from(
     True -> {
       let opposite = case is_short {
         True -> parse_short(string, index, size, base, 0)
-        False ->
-          parse_groups(string, index, size, base, group(base, base, 1), 0)
+        False if size - index <= safe_size -> {
+          let group = group(base, base, 1)
+          parse_groups(string, index, size, base, group, NoLimit, 0)
+        }
+        False -> parse_long(string, skip_zeros(string, index, size), size, base)
       }
       case opposite {
         Ok(number) if !negative -> Ok(-number)
@@ -91,6 +101,49 @@ fn group(base: Int, power: Int, count: Int) -> Group {
   }
 }
 
+/// The largest number that can be multiplied by the power of a group, and the
+/// most that can be added to the product of that one.
+type Limit {
+  NoLimit
+  Limit(number: Int, digits: Int)
+}
+
+/// `parse_groups` of digits that may have more than `max_bits`, the first of
+/// which is not 0.
+fn parse_long(
+  string: String,
+  index: Int,
+  size: Int,
+  base: Int,
+) -> Result(Int, Nil) {
+  case { size - index - 1 } * digit_bits(base) >= max_bits {
+    // Without the time that so many digits take.
+    True -> Error(Nil)
+    False -> {
+      let group = group(base, base, 1)
+      let half = shift_left(1, max_bits - 1)
+      let max = half - 1 + half
+      let limit = Limit(max / group.power, max % group.power)
+      parse_groups(string, index, size, base, group, limit, 0)
+    }
+  }
+}
+
+fn skip_zeros(string: String, index: Int, size: Int) -> Int {
+  case index < size && text.codeunit_at(string, index) == 0x30 {
+    True -> skip_zeros(string, index + 1, size)
+    False -> index
+  }
+}
+
+/// The logarithm of `base` in base 2, without its fraction.
+fn digit_bits(base: Int) -> Int {
+  case base < 2 {
+    True -> 0
+    False -> 1 + digit_bits(base / 2)
+  }
+}
+
 /// `parse_short` of any number of digits. The first group is the one that
 /// may have fewer digits.
 fn parse_groups(
@@ -99,6 +152,7 @@ fn parse_groups(
   size: Int,
   base: Int,
   group: Group,
+  limit: Limit,
   number: Int,
 ) -> Result(Int, Nil) {
   case index < size {
@@ -106,13 +160,26 @@ fn parse_groups(
     True -> {
       let end = size - { size - index - 1 } / group.count * group.count
       case parse_short(string, index, end, base, 0) {
-        Ok(digits) -> {
-          let number = number * group.power + digits
-          parse_groups(string, end, size, base, group, number)
-        }
+        Ok(digits) ->
+          case fits(number, digits, limit) {
+            True -> {
+              let number = number * group.power + digits
+              parse_groups(string, end, size, base, group, limit, number)
+            }
+            False -> Error(Nil)
+          }
         Error(Nil) -> Error(Nil)
       }
     }
+  }
+}
+
+/// Whether `digits` can go after `number`. The two are not positive.
+fn fits(number: Int, digits: Int, limit: Limit) -> Bool {
+  case limit {
+    NoLimit -> True
+    Limit(number: least, digits: rest) ->
+      number > -least || { number == -least && digits >= -rest }
   }
 }
 

@@ -3,16 +3,73 @@
 
 import gleam/wasm/internal/text
 
+/// The most digits, in any base up to 36, of a number that always fits in 64
+/// bits.
+const short_size = 12
+
 /// Digits after an optional `+` or `-`. An error when the number does not fit
 /// in an `Int`.
 pub fn parse(string: String, base: Int) -> Result(Int, Nil) {
   let size = text.size(string)
-  let limit = min_int() / base
   case text.codeunit_at(string, 0) {
-    0x2D if size > 1 -> parse_negative(string, 1, size, base, limit, 0)
-    0x2B if size > 1 -> negate(parse_negative(string, 1, size, base, limit, 0))
-    _ if size > 0 -> negate(parse_negative(string, 0, size, base, limit, 0))
+    0x2D if size > 1 -> parse_opposite(string, 1, size, base)
+    0x2B if size > 1 -> negate(parse_opposite(string, 1, size, base))
+    _ if size > 0 -> negate(parse_opposite(string, 0, size, base))
     _ -> Error(Nil)
+  }
+}
+
+/// The opposite of the number of the digits from `index` on.
+fn parse_opposite(
+  string: String,
+  index: Int,
+  size: Int,
+  base: Int,
+) -> Result(Int, Nil) {
+  case size - index > short_size && has_any_size() {
+    True -> parse_groups(string, index, size, base, group(base, base, 1), 0)
+    False -> parse_negative(string, index, size, base, min_int() / base, 0)
+  }
+}
+
+/// The digits that are read or written at once with an `Int` of any size, so
+/// that most of the operations are of 64 bits: `count` of them, and `power` is
+/// the base to the `count`.
+type Group {
+  Group(count: Int, power: Int)
+}
+
+/// The largest group whose power fits in 63 bits.
+fn group(base: Int, power: Int, count: Int) -> Group {
+  case power <= { shift_left(1, 62) - 1 } / base {
+    True -> group(base, power * base, count + 1)
+    False -> Group(count:, power:)
+  }
+}
+
+/// `parse_negative` for an `Int` of any size. The first group is the one that
+/// may have fewer digits.
+fn parse_groups(
+  string: String,
+  index: Int,
+  size: Int,
+  base: Int,
+  group: Group,
+  number: Int,
+) -> Result(Int, Nil) {
+  case index < size {
+    False -> Ok(number)
+    True -> {
+      let end = size - { size - index - 1 } / group.count * group.count
+      let limit = min_int() / base
+      case parse_negative(string, index, end, base, limit, 0) {
+        Ok(digits) -> {
+          let number = number * group.power + digits
+          parse_groups(string, end, size, base, group, number)
+        }
+        Error(Nil) -> Error(Nil)
+      }
+    }
   }
 }
 
@@ -51,7 +108,7 @@ fn parse_negative(
 fn negate(number: Result(Int, Nil)) -> Result(Int, Nil) {
   case number {
     Ok(number) ->
-      case number == min_int() {
+      case number == min_int() && !has_any_size() {
         True -> Error(Nil)
         False -> Ok(-number)
       }
@@ -59,19 +116,68 @@ fn negate(number: Result(Int, Nil)) -> Result(Int, Nil) {
   }
 }
 
-/// The smallest `Int`, which has 32 or 64 bits. A shift by the width of `Int`
-/// gives 0.
+/// The smallest `Int` of 32 or 64 bits, or the smallest one of 64 bits when an
+/// `Int` has any size. A shift by the width of `Int` gives 0.
 fn min_int() -> Int {
   case shift_left(1, 63) {
     0 -> shift_left(1, 31)
+    min if min > 0 -> -min
     min -> min
   }
 }
 
+/// Whether an `Int` has no limit of 32 or 64 bits.
+fn has_any_size() -> Bool {
+  shift_left(1, 63) > 0
+}
+
 pub fn to_base_string(number: Int, base: Int) -> String {
   case number < 0 {
-    True -> text.from_codepoints([codepoint(0x2D), ..digits(number, base, [])])
-    False -> text.from_codepoints(digits(-number, base, []))
+    True -> text.from_codepoints([codepoint(0x2D), ..all_digits(number, base)])
+    False -> text.from_codepoints(all_digits(-number, base))
+  }
+}
+
+/// The digits of the opposite of `number`, which is not positive.
+fn all_digits(number: Int, base: Int) -> List(UtfCodepoint) {
+  case has_any_size() && number < min_int() {
+    True -> groups(number, base, group(base, base, 1), [])
+    False -> digits(number, base, [])
+  }
+}
+
+/// `digits` for a number of any size.
+fn groups(
+  number: Int,
+  base: Int,
+  group: Group,
+  digits_after: List(UtfCodepoint),
+) -> List(UtfCodepoint) {
+  case number > -group.power {
+    True -> digits(number, base, digits_after)
+    False -> {
+      let rest = number / group.power
+      let last = number - rest * group.power
+      let digits_after = group_digits(last, base, group.count, digits_after)
+      groups(rest, base, group, digits_after)
+    }
+  }
+}
+
+/// `digits` with zeros before them, so that there are `count` ones.
+fn group_digits(
+  number: Int,
+  base: Int,
+  count: Int,
+  digits_after: List(UtfCodepoint),
+) -> List(UtfCodepoint) {
+  case count {
+    0 -> digits_after
+    _ -> {
+      let rest = number / base
+      let digits_after = [digit(rest * base - number), ..digits_after]
+      group_digits(rest, base, count - 1, digits_after)
+    }
   }
 }
 
@@ -83,14 +189,17 @@ fn digits(
   digits_after: List(UtfCodepoint),
 ) -> List(UtfCodepoint) {
   let rest = number / base
-  let digit = rest * base - number
-  let digit = case digit < 10 {
-    True -> codepoint(digit + 0x30)
-    False -> codepoint(digit + 0x37)
-  }
+  let digits_after = [digit(rest * base - number), ..digits_after]
   case rest {
-    0 -> [digit, ..digits_after]
-    _ -> digits(rest, base, [digit, ..digits_after])
+    0 -> digits_after
+    _ -> digits(rest, base, digits_after)
+  }
+}
+
+fn digit(value: Int) -> UtfCodepoint {
+  case value < 10 {
+    True -> codepoint(value + 0x30)
+    False -> codepoint(value + 0x37)
   }
 }
 

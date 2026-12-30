@@ -99,13 +99,15 @@ pub fn store_u32(address: Int, value: Int) -> Result(Nil, Nil) {
 }
 
 /// Writes `value` at `address` as a 64 bits integer. Returns an error if its
-/// bytes are not in the arena.
+/// bytes are not in the arena, or if `Int` has any size and `value` does not fit
+/// in 64 bits.
 ///
 pub fn store_i64(address: Int, value: Int) -> Result(Nil, Nil) {
-  case in_arena(address, 8) {
+  let bits = wasm.i64_from_int(value)
+  case in_arena(address, 8) && wasm.i64_to_int(bits) == Ok(value) {
     False -> Error(Nil)
     True -> {
-      memory_store_i64(wasm.i32_wrap(address), wasm.i64_from_int(value))
+      memory_store_i64(wasm.i32_wrap(address), bits)
       Ok(Nil)
     }
   }

@@ -62,7 +62,8 @@ pub fn i32_to_int(_n: I32) -> Int {
   panic as "only on the WebAssembly target"
 }
 
-/// The `I64` of `n`.
+/// The `I64` of `n`, or of its low 64 bits when `Int` has any size and `n` does
+/// not fit in them.
 ///
 @external(webassembly, "builtins", "int_to_i64")
 pub fn i64_from_int(_n: Int) -> I64 {

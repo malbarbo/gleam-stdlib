@@ -1,6 +1,7 @@
 import gleam/int
 import gleam/list
 import gleam/order
+import gleam/string
 
 pub fn absolute_value_positive_test() {
   assert int.absolute_value(123) == 123
@@ -86,9 +87,10 @@ pub fn parse_not_digits_test() {
 
 @target(webassembly)
 pub fn parse_limits_test() {
-  let max = int.bitwise_not(min_int())
+  use min <- when_limited
+  let max = int.bitwise_not(min)
   assert int.parse(int.to_string(max)) == Ok(max)
-  assert int.parse(int.to_string(min_int())) == Ok(min_int())
+  assert int.parse(int.to_string(min)) == Ok(min)
   let #(after_max, before_min) = case max == 2_147_483_647 {
     True -> #("2147483648", "-2147483649")
     False -> #("9223372036854775808", "-9223372036854775809")
@@ -107,23 +109,75 @@ pub fn base_parse_plus_test() {
 
 @target(webassembly)
 pub fn base_limits_test() {
-  let max = int.bitwise_not(min_int())
-  list.each([2, 3, 8, 10, 16, 35, 36], fn(base) {
-    let assert Ok(text) = int.to_base_string(max, base)
-    assert int.base_parse(text, base) == Ok(max)
-    assert int.base_parse(text <> "0", base) == Error(Nil)
-    let assert Ok(text) = int.to_base_string(min_int(), base)
-    assert int.base_parse(text, base) == Ok(min_int())
-    let assert "-" <> digits = text
-    assert int.base_parse(digits, base) == Error(Nil)
-  })
+  use min <- when_limited
+  let max = int.bitwise_not(min)
+  use base <- list.each([2, 3, 8, 10, 16, 35, 36])
+  let assert Ok(text) = int.to_base_string(max, base)
+  assert int.base_parse(text, base) == Ok(max)
+  assert int.base_parse(text <> "0", base) == Error(Nil)
+  let assert Ok(text) = int.to_base_string(min, base)
+  assert int.base_parse(text, base) == Ok(min)
+  let assert "-" <> digits = text
+  assert int.base_parse(digits, base) == Error(Nil)
 }
 
 @target(webassembly)
-fn min_int() -> Int {
+/// Runs `test` with the smallest `Int`, if there is one.
+fn when_limited(test_: fn(Int) -> Nil) -> Nil {
   case int.bitwise_shift_left(1, 63) {
-    0 -> int.bitwise_shift_left(1, 31)
-    min -> min
+    0 -> test_(int.bitwise_shift_left(1, 31))
+    min if min < 0 -> test_(min)
+    _ -> Nil
+  }
+}
+
+// The powers of the base are a 1 and zeros, and the numbers before them have
+// only the last digit of the base.
+pub fn base_any_size_test() {
+  use <- when_any_size
+  use _, base <- int.range(from: 2, to: 37, with: Nil)
+  let assert Ok(last) = int.to_base_string(base - 1, base)
+  use count <- list.each([1, 10, 11, 12, 13, 24, 25, 39, 62, 63, 64, 65, 200])
+  let power = list.fold(list.repeat(base, count), 1, int.multiply)
+  let text = "1" <> string.repeat("0", count)
+  let before = string.repeat(last, count)
+  assert int.to_base_string(power, base) == Ok(text)
+  assert int.to_base_string(-power, base) == Ok("-" <> text)
+  assert int.to_base_string(power - 1, base) == Ok(before)
+  assert int.to_base_string(1 - power, base) == Ok("-" <> before)
+  assert int.base_parse(text, base) == Ok(power)
+  assert int.base_parse("-" <> text, base) == Ok(-power)
+  assert int.base_parse("000" <> before, base) == Ok(power - 1)
+  assert int.base_parse("-" <> before, base) == Ok(1 - power)
+}
+
+pub fn parse_any_size_test() {
+  use <- when_any_size
+  let text = "123456789012345678901234567890"
+  let assert Ok(number) = int.parse(text)
+  assert int.to_string(number) == text
+  assert number % 1_000_000_007 == 197_434_842
+  assert int.parse("+" <> text) == Ok(number)
+  assert int.parse("-" <> text) == Ok(-number)
+  assert int.parse(text <> "a") == Error(Nil)
+  assert int.parse("a" <> text) == Error(Nil)
+  assert int.parse("1234567890-12345678901234567890") == Error(Nil)
+}
+
+// Erlang/OTP 27 takes two signs before many digits.
+@target(webassembly)
+pub fn parse_two_signs_any_size_test() {
+  assert int.parse("--123456789012345678901234567890") == Error(Nil)
+  assert int.parse("+-123456789012345678901234567890") == Error(Nil)
+}
+
+/// Runs `test` when an `Int` has no limit: not on JavaScript, and on WebAssembly
+/// only with `int = "big"`.
+fn when_any_size(test_: fn() -> Nil) -> Nil {
+  let power = list.fold(list.repeat(2, 100), 1, int.multiply)
+  case power > 0 && power + 1 - power == 1 {
+    True -> test_()
+    False -> Nil
   }
 }
 

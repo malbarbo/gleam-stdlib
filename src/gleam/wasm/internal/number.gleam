@@ -12,23 +12,67 @@ const short_size = 12
 pub fn parse(string: String, base: Int) -> Result(Int, Nil) {
   let size = text.size(string)
   case text.codeunit_at(string, 0) {
-    0x2D if size > 1 -> parse_opposite(string, 1, size, base)
-    0x2B if size > 1 -> negate(parse_opposite(string, 1, size, base))
-    _ if size > 0 -> negate(parse_opposite(string, 0, size, base))
+    0x2D if size > 1 -> parse_from(string, 1, size, base, True)
+    0x2B if size > 1 -> parse_from(string, 1, size, base, False)
+    _ if size > 0 -> parse_from(string, 0, size, base, False)
     _ -> Error(Nil)
   }
 }
 
-/// The opposite of the number of the digits from `index` on.
-fn parse_opposite(
+/// The number of the digits from `index` on.
+fn parse_from(
   string: String,
   index: Int,
   size: Int,
   base: Int,
+  negative: Bool,
 ) -> Result(Int, Nil) {
-  case size - index > short_size && has_any_size() {
-    True -> parse_groups(string, index, size, base, group(base, base, 1), 0)
-    False -> parse_negative(string, index, size, base, min_int() / base, 0)
+  // A shift by more than the width of `Int` gives 0.
+  let is_short = size - index <= short_size && shift_left(1, 62) != 0
+  case is_short || has_any_size() {
+    True -> {
+      let opposite = case is_short {
+        True -> parse_short(string, index, size, base, 0)
+        False ->
+          parse_groups(string, index, size, base, group(base, base, 1), 0)
+      }
+      case opposite {
+        Ok(number) if !negative -> Ok(-number)
+        _ -> opposite
+      }
+    }
+    False -> {
+      let limit = min_int() / base
+      case parse_negative(string, index, size, base, limit, 0) {
+        Ok(number) if !negative ->
+          case number == min_int() {
+            True -> Error(Nil)
+            False -> Ok(-number)
+          }
+        opposite -> opposite
+      }
+    }
+  }
+}
+
+/// The opposite of the number of the digits, which has 63 bits at most.
+fn parse_short(
+  string: String,
+  index: Int,
+  size: Int,
+  base: Int,
+  number: Int,
+) -> Result(Int, Nil) {
+  case index < size {
+    False -> Ok(number)
+    True -> {
+      let digit = text.digit_value(text.codeunit_at(string, index))
+      case digit < base {
+        True ->
+          parse_short(string, index + 1, size, base, number * base - digit)
+        False -> Error(Nil)
+      }
+    }
   }
 }
 
@@ -47,7 +91,7 @@ fn group(base: Int, power: Int, count: Int) -> Group {
   }
 }
 
-/// `parse_negative` for an `Int` of any size. The first group is the one that
+/// `parse_short` of any number of digits. The first group is the one that
 /// may have fewer digits.
 fn parse_groups(
   string: String,
@@ -61,8 +105,7 @@ fn parse_groups(
     False -> Ok(number)
     True -> {
       let end = size - { size - index - 1 } / group.count * group.count
-      let limit = min_int() / base
-      case parse_negative(string, index, end, base, limit, 0) {
+      case parse_short(string, index, end, base, 0) {
         Ok(digits) -> {
           let number = number * group.power + digits
           parse_groups(string, end, size, base, group, number)
@@ -105,23 +148,10 @@ fn parse_negative(
   }
 }
 
-fn negate(number: Result(Int, Nil)) -> Result(Int, Nil) {
-  case number {
-    Ok(number) ->
-      case number == min_int() && !has_any_size() {
-        True -> Error(Nil)
-        False -> Ok(-number)
-      }
-    Error(Nil) -> Error(Nil)
-  }
-}
-
-/// The smallest `Int` of 32 or 64 bits, or the smallest one of 64 bits when an
-/// `Int` has any size. A shift by the width of `Int` gives 0.
+/// The smallest `Int`, of 32 or 64 bits. A shift by the width of `Int` gives 0.
 fn min_int() -> Int {
   case shift_left(1, 63) {
     0 -> shift_left(1, 31)
-    min if min > 0 -> -min
     min -> min
   }
 }
@@ -140,7 +170,8 @@ pub fn to_base_string(number: Int, base: Int) -> String {
 
 /// The digits of the opposite of `number`, which is not positive.
 fn all_digits(number: Int, base: Int) -> List(UtfCodepoint) {
-  case has_any_size() && number < min_int() {
+  // The shift is 0 with an `Int` of 32 bits.
+  case number < -shift_left(1, 62) && has_any_size() {
     True -> groups(number, base, group(base, base, 1), [])
     False -> digits(number, base, [])
   }

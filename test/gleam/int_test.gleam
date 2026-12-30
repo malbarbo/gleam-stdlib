@@ -176,6 +176,13 @@ pub fn parse_too_large_test() {
   assert int.parse(zeros) == Ok(0)
 }
 
+// The count of digits alone does not tell that it is too large.
+@target(webassembly)
+pub fn parse_too_large_digits_test() {
+  use <- when_any_size
+  assert int.parse(string.repeat("9", 1_300_000)) == Error(Nil)
+}
+
 // Erlang/OTP 27 takes two signs before many digits.
 @target(webassembly)
 pub fn parse_two_signs_any_size_test() {

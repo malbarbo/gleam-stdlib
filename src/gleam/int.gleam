@@ -12,7 +12,6 @@
 
 import gleam/float
 import gleam/order.{type Order}
-import gleam/wasm/internal/number
 
 /// Returns the absolute value of the input.
 ///
@@ -97,7 +96,7 @@ pub fn square_root(x: Int) -> Result(Float, Nil) {
 @external(erlang, "gleam_stdlib", "parse_int")
 @external(javascript, "../gleam_stdlib.mjs", "parse_int")
 pub fn parse(string: String) -> Result(Int, Nil) {
-  number.parse(string, 10)
+  do_base_parse(string, 10)
 }
 
 /// Parses a given string as an int in a given base, returning an error if the
@@ -137,9 +136,8 @@ pub fn base_parse(string: String, base: Int) -> Result(Int, Nil) {
 
 @external(erlang, "gleam_stdlib", "int_from_base_string")
 @external(javascript, "../gleam_stdlib.mjs", "int_from_base_string")
-fn do_base_parse(a: String, b: Int) -> Result(Int, Nil) {
-  number.parse(a, b)
-}
+@external(webassembly, "builtins", "int_parse")
+fn do_base_parse(a: String, b: Int) -> Result(Int, Nil)
 
 /// Prints a given int to a string.
 ///
@@ -189,9 +187,8 @@ pub fn to_base_string(x: Int, base: Int) -> Result(String, Nil) {
 
 @external(erlang, "erlang", "integer_to_binary")
 @external(javascript, "../gleam_stdlib.mjs", "int_to_base_string")
-fn do_to_base_string(a: Int, b: Int) -> String {
-  number.to_base_string(a, b)
-}
+@external(webassembly, "builtins", "int_to_base_string")
+fn do_to_base_string(a: Int, b: Int) -> String
 
 /// Prints a given int to a string using base-2.
 ///

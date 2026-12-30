@@ -372,7 +372,7 @@ pub fn join(_strings: List(String), _separator: String) -> String {
 }
 
 @external(webassembly, "builtins", "unsafe_int_to_utf_codepoint")
-pub fn unsafe_int_to_codepoint(_codepoint: Int) -> UtfCodepoint {
+fn unsafe_int_to_codepoint(_codepoint: Int) -> UtfCodepoint {
   panic as "only for WebAssembly"
 }
 

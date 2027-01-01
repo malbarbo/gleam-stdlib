@@ -39,23 +39,13 @@ import {
 
 const Nil = undefined;
 
-// sgleam dual-mode support: when `globalThis.__sgleam_bigint` is true the
-// sgleam compiler emits BigInt literals for Gleam ints, so FFI functions
-// that produce ints must return BigInt; otherwise they return Number.
-const USE_BIGINT = globalThis.__sgleam_bigint === true;
-const toInt = USE_BIGINT ? (x) => BigInt(x) : (x) => x;
-
 export function identity(x) {
   return x;
 }
 
-export function bigint_to_float(n) {
-  return Number(n);
-}
-
 export function parse_int(value) {
   if (/^[-+]?(\d+)$/.test(value)) {
-    return Result$Ok(USE_BIGINT ? BigInt(value) : parseInt(value));
+    return Result$Ok(parseInt(value));
   } else {
     return Result$Error(Nil);
   }
@@ -74,7 +64,7 @@ export function to_string(term) {
 }
 
 export function int_to_base_string(int, base) {
-  return int.toString(Number(base)).toUpperCase();
+  return int.toString(base).toUpperCase();
 }
 
 const int_base_patterns = {
@@ -120,21 +110,13 @@ export function int_from_base_string(string, base) {
     return Result$Error(Nil);
   }
 
-  const result = parseInt(string, Number(base));
+  const result = parseInt(string, base);
 
   if (isNaN(result)) {
     return Result$Error(Nil);
   }
 
-  if (!USE_BIGINT) return Result$Ok(result);
-  // parseInt gives a Number, which is not exact above 2^53.
-  const negative = string.startsWith("-");
-  const b = BigInt(base);
-  let value = 0n;
-  for (const c of string.slice(negative ? 1 : 0)) {
-    value = value * b + BigInt(parseInt(c, 36));
-  }
-  return Result$Ok(negative ? -value : value);
+  return Result$Ok(result);
 }
 
 export function string_replace(string, target, substitute) {
@@ -148,7 +130,7 @@ export function string_reverse(string) {
 
 export function string_length(string) {
   if (string === "") {
-    return toInt(0);
+    return 0;
   }
   const iterator = graphemes_iterator(string);
   if (iterator) {
@@ -156,9 +138,9 @@ export function string_length(string) {
     for (const _ of iterator) {
       i++;
     }
-    return toInt(i);
+    return i;
   } else {
-    return toInt(string.match(/./gsu).length);
+    return string.match(/./gsu).length;
   }
 }
 
@@ -192,7 +174,7 @@ export function pop_grapheme(string) {
 }
 
 export function pop_codeunit(str) {
-  return [toInt(str.charCodeAt(0) | 0), str.slice(1)];
+  return [str.charCodeAt(0) | 0, str.slice(1)];
 }
 
 export function lowercase(string) {
@@ -224,18 +206,14 @@ export function concat(xs) {
 }
 
 export function length(data) {
-  return toInt(data.length);
+  return data.length;
 }
 
 export function string_unit_slice(string, index, length) {
-  index = Number(index);
-  return string.slice(index, index + Number(length));
+  return string.slice(index, index + length);
 }
 
 export function string_grapheme_slice(string, idx, len) {
-  idx = Number(idx);
-  len = Number(len);
-
   if (len <= 0 || idx >= string.length) {
     return "";
   }
@@ -267,7 +245,7 @@ export function string_grapheme_slice(string, idx, len) {
 }
 
 export function string_codeunit_slice(str, from, length) {
-  return str.slice(Number(from), Number(from) + Number(length));
+  return str.slice(from, from + length);
 }
 export function crop_string(string, substring) {
   return string.substring(string.indexOf(substring));
@@ -329,11 +307,11 @@ export function bit_array_from_string(string) {
 }
 
 export function bit_array_bit_size(bit_array) {
-  return toInt(bit_array.bitSize);
+  return bit_array.bitSize;
 }
 
 export function bit_array_byte_size(bit_array) {
-  return toInt(bit_array.byteSize);
+  return bit_array.byteSize;
 }
 
 export function bit_array_concat(bit_arrays) {
@@ -417,11 +395,11 @@ export function floor(float) {
 }
 
 export function round(float) {
-  return toInt(Math.round(float));
+  return Math.round(float);
 }
 
 export function truncate(float) {
-  return toInt(Math.trunc(float));
+  return Math.trunc(float);
 }
 
 export function power(base, exponent) {
@@ -450,18 +428,14 @@ export function random_uniform() {
 }
 
 export function bit_array_slice(bits, position, length) {
-  // Polymorphic min/max so this works whether position/length are Number or
-  // BigInt (Math.min/max do not accept BigInt).
-  const a = position;
-  const b = position + length;
-  const start = a < b ? a : b;
-  const end = a < b ? b : a;
+  const start = Math.min(position, position + length);
+  const end = Math.max(position, position + length);
 
-  if (start < 0 || Number(end) * 8 > bits.bitSize) {
+  if (start < 0 || end * 8 > bits.bitSize) {
     return Result$Error(Nil);
   }
 
-  return Result$Ok(bitArraySlice(bits, Number(start) * 8, Number(end) * 8));
+  return Result$Ok(bitArraySlice(bits, start * 8, end * 8));
 }
 
 export function codepoint(int) {
@@ -469,9 +443,7 @@ export function codepoint(int) {
 }
 
 export function string_to_codepoint_integer_list(string) {
-  return arrayToList(
-    Array.from(string).map((item) => toInt(item.codePointAt(0))),
-  );
+  return arrayToList(Array.from(string).map((item) => item.codePointAt(0)));
 }
 
 export function utf_codepoint_list_to_string(utf_codepoint_integer_list) {
@@ -482,7 +454,7 @@ export function utf_codepoint_list_to_string(utf_codepoint_integer_list) {
 }
 
 export function utf_codepoint_to_int(utf_codepoint) {
-  return toInt(utf_codepoint.value);
+  return utf_codepoint.value;
 }
 
 function unsafe_percent_decode(string) {
@@ -596,7 +568,7 @@ export function classify_dynamic(data) {
     return "BitArray";
   } else if (data instanceof Dict) {
     return "Dict";
-  } else if (USE_BIGINT ? typeof data === "bigint" : Number.isInteger(data)) {
+  } else if (Number.isInteger(data)) {
     return "Int";
   } else if (Array.isArray(data)) {
     return `Array`;
@@ -613,7 +585,7 @@ export function classify_dynamic(data) {
 }
 
 export function byte_size(string) {
-  return toInt(new TextEncoder().encode(string).length);
+  return new TextEncoder().encode(string).length;
 }
 
 // In JavaScript, bitwise operations convert numbers to a sequence of 32 bits,
@@ -668,7 +640,6 @@ const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 const MIN_SAFE = Number.MIN_SAFE_INTEGER;
 
 export function bitwise_and(x, y) {
-  if (USE_BIGINT) return x & y;
   if (x >= MIN_I32 && x <= MAX_I32 && y >= MIN_I32 && y <= MAX_I32)
     return x & y;
   if (x < MIN_SAFE || x > MAX_SAFE || y < MIN_SAFE || y > MAX_SAFE)
@@ -678,7 +649,6 @@ export function bitwise_and(x, y) {
 }
 
 export function bitwise_or(x, y) {
-  if (USE_BIGINT) return x | y;
   if (x >= MIN_I32 && x <= MAX_I32 && y >= MIN_I32 && y <= MAX_I32)
     return x | y;
   if (x < MIN_SAFE || x > MAX_SAFE || y < MIN_SAFE || y > MAX_SAFE)
@@ -688,7 +658,6 @@ export function bitwise_or(x, y) {
 }
 
 export function bitwise_exclusive_or(x, y) {
-  if (USE_BIGINT) return x ^ y;
   if (x >= MIN_I32 && x <= MAX_I32 && y >= MIN_I32 && y <= MAX_I32)
     return x ^ y;
   if (x < MIN_SAFE || x > MAX_SAFE || y < MIN_SAFE || y > MAX_SAFE)
@@ -698,7 +667,6 @@ export function bitwise_exclusive_or(x, y) {
 }
 
 export function bitwise_not(x) {
-  if (USE_BIGINT) return ~x;
   if (x >= MIN_I32 && x <= MAX_I32) return ~x;
   if (x < MIN_SAFE || x > MAX_SAFE) return Number(~BigInt(x));
 
@@ -706,7 +674,6 @@ export function bitwise_not(x) {
 }
 
 export function bitwise_shift_right(x, y) {
-  if (USE_BIGINT) return x >> y;
   if (y === 0) return x;
   if (y < 0) return bitwise_shift_left(x, -y);
   if (y < 32 && x >= MIN_I32 && x <= MAX_I32) return x >> y;
@@ -730,7 +697,6 @@ export function bitwise_shift_right(x, y) {
 }
 
 export function bitwise_shift_left(x, y) {
-  if (USE_BIGINT) return x << y;
   if (y === 0) return x;
   if (y < 0) return bitwise_shift_right(x, -y);
   if (y < 31) return x * (1 << y);
@@ -768,8 +734,7 @@ class Inspector {
     if (v === null) return "//js(null)";
     if (v === undefined) return "Nil";
     if (t === "string") return this.#string(v);
-    if (t === "bigint") return v.toString();
-    if (!USE_BIGINT && Number.isSafeInteger(v)) return v.toString();
+    if (t === "bigint" || Number.isSafeInteger(v)) return v.toString();
     if (t === "number") return float_to_string(v);
     if (v instanceof UtfCodepoint) return this.#utfCodepoint(v);
     if (v instanceof BitArray) return this.#bit_array(v);
@@ -830,10 +795,6 @@ class Inspector {
   }
 
   #customType(record) {
-    // A host that gives a type a text of its own, such as a value that holds
-    // functions and state the user never wrote, answers here.
-    const text = globalThis.gleam_inspect?.(record);
-    if (text !== undefined) return text;
     const props = Object.keys(record)
       .map((label) => {
         const value = this.inspect(record[label]);
@@ -853,12 +814,7 @@ class Inspector {
       return "[]";
     }
 
-    // A host whose users never write a charlist, such as one for teaching,
-    // turns it off, and a list of printable codes prints as a list.
-    let char_out =
-      globalThis.gleam_inspect_charlist === false
-        ? null
-        : 'charlist.from_string("';
+    let char_out = 'charlist.from_string("';
     let list_out = "[";
 
     let current = list;
@@ -872,8 +828,8 @@ class Inspector {
       list_out += this.inspect(element);
 
       if (char_out) {
-        if (is_int(element) && element >= 32 && element <= 126) {
-          char_out += String.fromCharCode(Number(element));
+        if (Number.isInteger(element) && element >= 32 && element <= 126) {
+          char_out += String.fromCharCode(element);
         } else {
           char_out = null;
         }
@@ -988,7 +944,7 @@ export function bit_array_to_int_and_size(bits) {
   const trailingBitsCount = bits.bitSize % 8;
   const unusedBitsCount = trailingBitsCount === 0 ? 0 : 8 - trailingBitsCount;
 
-  return [toInt(bits.byteAt(0) >> unusedBitsCount), toInt(bits.bitSize)];
+  return [bits.byteAt(0) >> unusedBitsCount, bits.bitSize];
 }
 
 export function bit_array_starts_with(bits, prefix) {
@@ -1043,7 +999,7 @@ export function list_to_array(list) {
 
 export function key_to_string(key) {
   if (typeof key === "string") return key;
-  if (is_int(key)) return "" + key;
+  if (Number.isInteger(key)) return "" + key;
   if (typeof key === "number") return float_to_string(key);
   return "<" + classify(key) + ">";
 }
@@ -1059,12 +1015,12 @@ export function lookup_field(data, key) {
     return data.has(key) ? Lookup$Found(data.get(key)) : Lookup$Missing();
   }
 
-  const key_is_int = is_int(key);
+  const key_is_int = Number.isInteger(key);
 
   // Only elements 0-7 of lists can be indexed, negative indices are not allowed
   if (key_is_int && key >= 0 && key < 8 && isList(data)) {
     for (let i = 0; List$isNonEmpty(data); i++, data = List$NonEmpty$rest(data)) {
-      if (toInt(i) === key) return Lookup$Found(List$NonEmpty$first(data));
+      if (i === key) return Lookup$Found(List$NonEmpty$first(data));
     }
     return Lookup$InvalidIndex();
   }
@@ -1146,7 +1102,7 @@ export function is_bool(data) {
 }
 
 export function is_int(data) {
-  return USE_BIGINT ? typeof data === "bigint" : Number.isInteger(data);
+  return Number.isInteger(data);
 }
 
 export function is_string(data) {

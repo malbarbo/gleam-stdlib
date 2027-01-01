@@ -255,7 +255,7 @@ pub fn to_base36(x: Int) -> String {
 /// ```
 ///
 @external(erlang, "erlang", "float")
-@external(javascript, "../gleam_stdlib.mjs", "bigint_to_float")
+@external(javascript, "../gleam_stdlib.mjs", "identity")
 @external(webassembly, "builtins", "int_to_float")
 pub fn to_float(x: Int) -> Float
 

@@ -211,7 +211,7 @@ pub fn base_parse_digits_test() {
 }
 
 // Above 2^53, where a JavaScript Number is no longer exact, so only the
-// targets with exact ints and the BigInt mode of sgleam can pass it.
+// targets with exact ints can pass it.
 @target(erlang)
 pub fn base_parse_above_2_53_test() {
   assert int.base_parse("20000000000001", 16) == Ok(9_007_199_254_740_993)

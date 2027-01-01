@@ -2,7 +2,7 @@ export function uint8array(list) {
   const ints = list.toArray();
   const array = new Uint8Array(ints.length);
   for (let i = 0; i < ints.length; i++) {
-    array[i] = Number(ints[i]);
+    array[i] = ints[i];
   }
   return array;
 }
